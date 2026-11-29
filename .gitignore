@@ -27,3 +27,7 @@ checkpoints/
 
 # This project description is local-only.
 project_description.txt
+
+.agent/
+.agents/
+.impeccable/

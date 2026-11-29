@@ -14,9 +14,9 @@
 
 A 100-step highway rollout of the Experiment 8 Double-DQN policy (`RequestDDQN`) with 0 crashes (reward `90.836`, 82 queries):
 
-<video src="docs/images/dqn_experiment_8_policy.mp4" controls muted loop width="100%">
-  <a href="docs/images/dqn_experiment_8_policy.mp4">Watch the Experiment 8 Double-DQN driving video (MP4)</a>
-</video>
+[![Watch the Experiment 8 Double-DQN driving video](docs/images/dqn_experiment_8_policy_poster.png)](docs/images/dqn_experiment_8_policy.mp4)
+
+[Watch the Experiment 8 Double-DQN driving video (MP4)](docs/images/dqn_experiment_8_policy.mp4)
 
 ## Run & Documentation
 

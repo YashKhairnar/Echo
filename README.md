@@ -10,6 +10,37 @@
 - **Apply deterministic safety guards:** Pair the learned planner with a **Safety Guard** that caps speed at 30 m/s, enforces dynamic stopping distances, and blocks unsafe lane changes.
 - **Benchmark and visualize:** Evaluate policies on matched stay-vs.-cut-in scenarios and watch live rollouts or export MP4 videos with message and safety overlays.
 
+## Code and Model Map
+
+The project is split into three main layers. These paths are the source of truth for each layer:
+
+| Layer | What it contains | Primary files |
+| :--- | :--- | :--- |
+| **Environment code** | Highway simulation, traffic behavior, observations, actions, rewards, and hidden-intent scenarios | [`src/cooperative_driving/environments/customEnv.py`](src/cooperative_driving/environments/customEnv.py) (`CustomEnv`); [`src/cooperative_driving/environments/intent_scenarios.py`](src/cooperative_driving/environments/intent_scenarios.py) (matched stay/cut-in scenarios) |
+| **Agent code** | Request policy, learned driving planner, deterministic safety controls, and training/evaluation entry points | [`src/cooperative_driving/policies/request_dqn.py`](src/cooperative_driving/policies/request_dqn.py) (`RequestDQN`); [`src/cooperative_driving/policies/request_ddqn.py`](src/cooperative_driving/policies/request_ddqn.py) (`RequestDDQN`); [`src/cooperative_driving/planner/MCP.py`](src/cooperative_driving/planner/MCP.py) (`MCPPlanner`); [`src/cooperative_driving/planner/controller.py`](src/cooperative_driving/planner/controller.py); [`src/cooperative_driving/planner/safety.py`](src/cooperative_driving/planner/safety.py) |
+| **Trained models** | Learned world models and request policies loaded from PyTorch checkpoints | [`src/cooperative_driving/models/MLPx/mlpx.py`](src/cooperative_driving/models/MLPx/mlpx.py) (`MLPxWorldModel`); checkpoints listed below |
+
+### Trained model artifacts
+
+The currently used evaluation stack is:
+
+| Model | Role | Checkpoint |
+| :--- | :--- | :--- |
+| **Experiment 5 MLPx intent-stage model** | Predicts the next 57-value state and immediate reward from the current state, ego action, and neighbor messages | `checkpoints/experiment_5/MLPx/intent_stage_best.pt` |
+| **Experiment 8 Double-DQN request policy** | Chooses whether to ask nobody or query one of eight spatial request slots | `checkpoints/experiment_8/RequestDQN/best.pt` (checkpoint metadata loads it as `RequestDDQN`) |
+| **Experiment 7 oracle-taught DQN** | Strong request-policy initialization used by Experiment 8 | `checkpoints/experiment_7/best.pt` |
+
+Earlier experiment checkpoints are retained under `checkpoints/experiment_{1..6}/`. The checkpoint directory is intentionally ignored by Git; these files are local trained artifacts, while the model and agent implementations remain under `src/`.
+
+The runtime wiring is therefore:
+
+```text
+CustomEnv
+  └─ RequestDQN / RequestDDQN  ── selects communication requests
+       └─ MCPPlanner + MLPxWorldModel  ── selects driving actions
+            └─ safety.py / controller.py  ── applies physical and comfort guards
+```
+
 ## Demo: Experiment 8 Double-DQN
 
 A 100-step highway rollout of the Experiment 8 Double-DQN policy (`RequestDDQN`) with 0 crashes (reward `90.836`, 82 queries):

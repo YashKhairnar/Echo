@@ -84,7 +84,7 @@ def choose_request(policy, dqn, environment, visible, rng):
 
 def evaluate_policy(policy, dqn, world_model, args):
     rows = []
-    policy_offsets = {"dqn": 0, "none": 1000, "random": 2000, "all": 3000, "oracle": 4000}
+    policy_offsets = {"dqn": 0, "none": 1000, "random": 2000, "all": 3000, "oracle": 4000, "random_slot": 2000}
     rng = random.Random(args.seed + policy_offsets[policy])
     scenario = getattr(args, 'scenario', 'ordinary')
     cases = [(index, mode) for index in range(args.episodes)
@@ -135,6 +135,13 @@ def evaluate_policy(policy, dqn, world_model, args):
             if policy == 'oracle':
                 request_action = oracle_choice(oracle_values)
                 message = requested_message(environment, visible, request_action)
+            elif requests >= getattr(args, 'request_cap', float('inf')):
+                request_action, message = ASK_NOBODY, None
+            elif policy == 'random_slot':
+                state = request_state(environment, visible, dqn.request_state_encoding)
+                action = select_action(dqn, state, valid_actions(visible), epsilon=0., rng=rng)
+                request_action, message = choose_request(
+                    'none' if action == ASK_NOBODY else 'random', dqn, environment, visible, rng)
             else:
                 request_action, message = choose_request(
                     policy, dqn, environment, visible, rng

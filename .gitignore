@@ -31,3 +31,7 @@ project_description.txt
 .agent/
 .agents/
 .impeccable/
+
+report.log
+report.pdf
+report.tex

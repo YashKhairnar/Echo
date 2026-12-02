@@ -60,6 +60,36 @@ The privileged oracle was not run on these 2,000 trials. On the 200 Experiment 6
 
 ---
 
+## Matched-budget evaluation
+
+Each policy faced the same 100 scene seeds (1800000–1800099), with one stay and one merge variant per seed. We held the Experiment 5 world model and guarded three-step planner fixed. Results below are means per trial, except for total crashes. Net return deducts 0.05 per request.
+
+| Policy | Request cap per trial | Requests | Crashes / 200 | Driving reward | Net return |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Silent | Uncapped | 0.000 | 15 | 2.622 | 2.622 |
+| All visible | Uncapped | 8.195 | 12 | 2.559 | 2.149 |
+| Random | 3 | 2.965 | 7 | 2.635 | 2.486 |
+| DQN7 | 3 | 0.795 | 2 | 2.700 | 2.660 |
+| Random slot* | 1 | 0.715 | 10 | 2.648 | 2.613 |
+| DQN7 | 1 | 0.715 | 2 | 2.699 | 2.663 |
+
+At cap one, the random-slot control followed DQN7's decision about when to ask and chose a visible neighbor uniformly at random. Both policies queried on the same 143 trials. DQN7 recorded 2 crashes (1%) versus 10 (5%) for random neighbor selection, and achieved higher driving reward at identical observed communication usage.
+
+![Driving reward and collision rate against mean requests for caps of one, two and three](policy_graphs/tradeoff.png)
+
+![Net return as the price of a request varies for fixed policies](policy_graphs/cost_sensitivity.png)
+
+The first plot varies the allowed request count and measures actual usage. The second applies different prices to the same recorded trajectories. The benchmark counts requests and records episode length. It does not measure transmitted bits or destination travel time.
+
+To reproduce the 2,200 trial runs and cost analysis, run these commands from the repository root with the saved DQN7 and Experiment 5 world-model checkpoints:
+
+```bash
+.venv/bin/python -m scripts.evaluation.evaluate_request_budget
+.venv/bin/python -m scripts.evaluation.analyze_request_budget
+```
+
+The scripts write per-trial records, summaries and plots under `results/experiment_7/evaluation/request_budget/`.
+
 ## Ordinary Roads (Experiment 6 Configuration)
 
 Seed 1200000, 100 episodes of 40 steps, `--safety-guard --max-target-speed 30 --lane-change-guard --batched-planner`. The DQN6 and ask-nobody rows reproduce the published Experiment 6 numbers exactly.

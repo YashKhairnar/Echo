@@ -33,36 +33,42 @@
     @media (max-width: 720px) { .layout { display: block; } aside { width: 100%; height: auto; position: static; } nav a { display: inline-block; } main { width: 100%; padding: 18px 10px; } article { padding: 22px 18px; } }
   </style>
 </head>
-<body><div class="layout"><aside><div class="brand">Echo Docs</div><p class="tagline">Cooperative driving and intent-aware world models</p><nav><div class="nav-group"><div class="nav-label">Overview</div><a href="index.html">Home</a><a href="timeline.html">Timeline</a><a href="progress_log.html">Progress log</a></div><div class="nav-group"><div class="nav-label">System</div><a href="mlpx.html">MLPx world model</a><a href="planner.html">Planner</a><a href="policy.html">Policy</a><a href="dqn_policy.html">Request DQN</a><a href="rendering.html">Rendering</a></div><div class="nav-group"><div class="nav-label">Experiments</div><a href="experiments.html">Overview</a><a class="active" href="experiment_1.html">Experiment 1: Baseline</a><a href="experiment_2.html">Experiment 2: Scaled Data</a><a href="experiment_3.html">Experiment 3: Spatial Slots</a><a href="experiment_4.html">Experiment 4: Safety Guards</a><a href="experiment_5.html">Experiment 5: Intent Scenarios</a><a href="experiment_6.html">Experiment 6: Selective Requests</a><a href="experiment_7.html">Experiment 7: Oracle Teacher</a><a href="experiment_8.html">Experiment 8: Double DQN</a></div><div class="nav-group"><div class="nav-label">Data and Benchmarks</div><a href="intent_aware_data_collection.html">Intent-aware collection</a><a href="training.html">Training runbook</a><a href="dataset_dashboard.html">Dataset dashboard</a><a href="intent_scenarios.html">Intent scenarios</a><a href="merge_scenario.html">Merge scenario</a></div></nav></aside><main><article><h1 class="experiment-title">Experiment 1: Baseline Integration</h1>
-<p><strong>Experiment 1</strong> is the initial proof-of-concept pipeline connecting Farama's HighwayEnv, the neural World Model (<strong>MLPx</strong>), and the learned communication policy (<strong>Request DQN</strong>).</p>
+<body><div class="layout"><aside><div class="brand">Echo Docs</div><p class="tagline">Cooperative driving and intent-aware world models</p><nav><div class="nav-group"><div class="nav-label">Overview</div><a href="index.html">Home</a><a href="timeline.html">Timeline</a><a href="progress_log.html">Progress log</a></div><div class="nav-group"><div class="nav-label">System</div><a href="mlpx.html">MLPx world model</a><a href="planner.html">Planner</a><a href="policy.html">Policy</a><a href="dqn_policy.html">Request DQN</a><a href="rendering.html">Rendering</a></div><div class="nav-group"><div class="nav-label">Experiments</div><a href="experiments.html">Overview</a><a class="active" href="experiment_1.html">Experiment 1: Baseline</a><a href="experiment_2.html">Experiment 2: Scaled Data</a><a href="experiment_3.html">Experiment 3: Spatial Slots</a><a href="experiment_4.html">Experiment 4: Safety Guards</a><a href="experiment_5.html">Experiment 5: Intent Scenarios</a><a href="experiment_6.html">Experiment 6: Selective Requests</a><a href="experiment_7.html">Experiment 7: Oracle Teacher</a><a href="experiment_8.html">Experiment 8: Double DQN</a></div><div class="nav-group"><div class="nav-label">Data and Benchmarks</div><a href="intent_aware_data_collection.html">Intent-aware collection</a><a href="training.html">Training runbook</a><a href="dataset_dashboard.html">Dataset dashboard</a><a href="intent_scenarios.html">Intent scenarios</a><a href="merge_scenario.html">Merge scenario</a></div></nav></aside><main><article><h1 class="experiment-title">Experiment 1: Building the First Working Loop</h1>
+<p><strong>Experiment 1</strong> was our first end-to-end prototype. It connected the highway simulator, a neural world model (<code>WM1</code>) that predicts what happens next, and a communication policy (<code>DQN1</code>) that decides when to ask another car for help.</p>
 <ul>
 <li><strong>World Model Checkpoint:</strong> <code>checkpoints/experiment_1/MLPx/best.pt</code></li>
-<li><strong>Request DQN Checkpoint:</strong> <code>checkpoints/experiment_1/RequestDQN/best.pt</code></li>
+<li><strong>Request Policy Checkpoint:</strong> <code>checkpoints/experiment_1/RequestDQN/best.pt</code></li>
 </ul>
 <hr>
-<h2>Objective &amp; Hypothesis</h2>
-<p>Can an autonomous ego vehicle on a multi-lane highway send discrete communication requests to neighboring vehicles, predict the outcomes of its candidate actions using a neural world model, and learn a Q-policy to decide when to ask?</p>
+<h2>Why We Ran This</h2>
+<p>Before trying to optimize communication, we needed to answer one basic question: can a self-driving car ask nearby vehicles for information, imagine a few steps into the future with a neural network, and pick its driving moves in a closed loop?</p>
 <hr>
-<h2>Setup &amp; Configuration</h2>
-<div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Setting</th><th>Description</th></tr></thead><tbody><tr><td><strong>Environment</strong></td><td><code>CustomEnv</code></td><td>4 lanes, 1 controlled ego, 9 background vehicles</td></tr><tr><td><strong>Dataset Size</strong></td><td>26,597 transitions</td><td>Combined random exploration and simple request queries</td></tr><tr><td><strong>World Model (WM1)</strong></td><td>116 in / 55 out</td><td>3-layer MLP (<code>256 → 256 → 128</code>), MSE loss on next-state and reward</td></tr><tr><td><strong>Planning Horizon</strong></td><td>3 steps</td><td>Simulates 5³ = 125 action trajectories</td></tr><tr><td><strong>Request DQN (DQN1)</strong></td><td>1,000 episodes</td><td>ε-greedy Q-learning, communication cost = 0.05 per message</td></tr></tbody></table></div>
+<h2>How It Was Set Up</h2>
+<div class="table-wrap"><table><thead><tr><th>Part</th><th>Setting</th><th>Plain-English Meaning</th></tr></thead><tbody><tr><td><strong>Highway Road</strong></td><td><code>CustomEnv</code></td><td>4 lanes, 1 car we control, 9 background cars</td></tr><tr><td><strong>Training Data</strong></td><td>26,597 steps</td><td>Examples of random driving and simple questions</td></tr><tr><td><strong>World Model (<code>WM1</code>)</strong></td><td>116 in / 55 out</td><td>Predicts the next road positions and reward</td></tr><tr><td><strong>Look-Ahead</strong></td><td>3 steps</td><td>Tests all 5³ = 125 possible 3-step move sequences</td></tr><tr><td><strong>Request Policy (<code>DQN1</code>)</strong></td><td>1,000 episodes</td><td>Learns whom to ask; each question costs <code>0.05</code> points</td></tr></tbody></table></div>
+<h3>Model Architectures Trained</h3>
+<div class="table-wrap"><table><thead><tr><th>Model</th><th>Status</th><th>Input</th><th>Hidden Layers</th><th>Output</th><th>Encoding / Notes</th></tr></thead><tbody><tr><td><strong>World Model (<code>WM1</code>)</strong></td><td>Trained</td><td><strong>116</strong> (55 state + 5 action + 56 msg)</td><td><code>256 → 256 → 128</code> (ReLU)</td><td><strong>55</strong> next state + <strong>1</strong> reward</td><td><code>kinematics_v1</code> (list-ordered messages)</td></tr><tr><td><strong>Request Policy (<code>DQN1</code>)</strong></td><td>Trained</td><td><strong>45</strong> (5 ego + 8×5 neighbors)</td><td><code>128 → 128</code> (ReLU)</td><td><strong>9</strong> Q-values</td><td><code>compressed_v0</code> (encounter-order actions)</td></tr></tbody></table></div>
 <hr>
-<h2>Training Metrics</h2>
+<h2>Results (200 Highway Trips)</h2>
+<div class="table-wrap"><table><thead><tr><th>Component / Policy</th><th>Metric</th><th>Result</th><th>Takeaway</th></tr></thead><tbody><tr><td><strong>World Model (3 vs. 5 steps)</strong></td><td>Reward Prediction Error</td><td><strong>0.34</strong> vs. 0.64</td><td>Looking 3 steps ahead is much more accurate than 5</td></tr><tr><td><strong>Ask Nobody (Baseline)</strong></td><td>Score / Crashes</td><td>13.070 / 99.0%</td><td>Without safety rules, almost every trip crashed</td></tr><tr><td><strong>DQN1 (1,000 episodes)</strong></td><td>Score / Crashes</td><td><strong>14.955</strong> / <strong>92.0%</strong></td><td>Asked 5.04 times/trip; slightly better than silence, still unsafe</td></tr></tbody></table></div>
+<hr>
+<h2>Training Graphs</h2>
 <h3>World Model Training Loss</h3>
-<p>The model converged cleanly on next-state kinematics and driving reward MSE:</p>
+<p>The world model learned to predict next-step car positions and rewards smoothly:</p>
 <p><img src="training_graphs/mlpx_training_losses.png" alt="Experiment 1 World Model Training" style="max-width:100%; height:auto;"></p>
-<h3>Request DQN Training</h3>
-<p>Late episode returns improved, but high crash rates persisted:</p>
+<h3>Request Policy Training</h3>
+<p>Scores improved late in training, though crashes remained common:</p>
 <p><img src="training_graphs/request_dqn_training.png" alt="Experiment 1 DQN Training" style="max-width:100%; height:auto;"></p>
 <hr>
-<h2>Policy Driving Video</h2>
-<p>On the shared 100-step experiment-video seed <strong>120</strong>, the ego vehicle queries neighbors but crashes after 6 steps because the driving planner has no speed cap or safety guardrails:</p>
+<h2>Driving Video (Seed 120)</h2>
+<p>On highway seed <strong>120</strong>, our car asks nearby vehicles for help, <strong>but</strong> crashes after 6 steps because it has no speed limit or braking rules yet:</p>
 <p><video controls preload="metadata" style="max-width:100%; height:auto; border-radius:10px;"><source src="images/dqn_experiment_1_policy.mp4" type="video/mp4">Your browser does not support embedded video.</video></p>
 <hr>
-<h2>Key Findings &amp; Lessons Learned</h2>
+<h2>What We Learned &amp; Next Step</h2>
 <ol>
-<li><strong>Working Integration:</strong> Successfully proved the closed-loop pipeline between HighwayEnv, MLPx, and Request DQN.</li>
-<li><strong>3-Step Horizon Superiority:</strong> Rollout evaluation showed that a 3-step horizon had substantially lower reward error (0.34 MAE) and higher action agreement than a 5-step horizon (0.64 MAE), establishing the 3-step standard for all future experiments.</li>
-<li><strong>High Collision Rates (&gt;80%):</strong> Without safety guards, the ego car repeatedly accelerated into traffic ahead.</li>
-<li><strong>Message Alignment Bug:</strong> In this initial version, messages were indexed by vehicle encounter order rather than fixed spatial positions relative to the ego. This required a dedicated architectural fix in Experiment 3.</li>
-</ol></article></main></div></body>
+<li><strong>The loop works:</strong> The simulator, world model, and request policy successfully ran together from end to end.</li>
+<li><strong>3-step planning wins:</strong> Looking 3 steps ahead had almost half the prediction error of 5 steps (<code>0.34</code> vs. <code>0.64</code>), so we made 3 steps our standard.</li>
+<li><strong>Why it still crashed (&gt;90%):</strong> The planner had no speed cap or safety rules, so it kept accelerating into slower cars ahead.</li>
+<li><strong>A subtle bug in messages:</strong> Messages were listed in whatever order cars appeared, rather than fixed spots around our car.</li>
+</ol>
+<p><strong>Next:</strong> In <a href="experiment_2.html">Experiment 2</a>, we collected 3× more data and let nearby cars share previews of their next planned move.</p></article></main></div></body>
 </html>

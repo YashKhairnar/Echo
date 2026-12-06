@@ -1,121 +1,113 @@
-# Experiment 7: Oracle-Taught Request Policy
+# Experiment 7: Learning from a Simulator Teacher
 
-**Experiment 7** introduces an **offline oracle teacher** to guide the Request DQN. Instead of relying purely on trial-and-error reinforcement learning, the ego vehicle learns communication decisions directly from a privileged simulation teacher that knows when asking genuinely changes the outcome.
+**Where we came from:** In [Experiment 6](experiment_6.html), penalizing useless questions cut messages in half, **but** trial-and-error RL still missed dangerous cut-ins and asked too often on safe highways.  
+**In Experiment 7**, we built a **simulator teacher** (`request_oracle.py`) that peeks into the real future to show `DQN7` exactly when asking prevents a crash—cutting cut-in collisions by **40%**.
 
-- **Request DQN Checkpoint:** `checkpoints/experiment_7/RequestDQN/best.pt`
-- **World Model Used:** `checkpoints/experiment_5/MLPx/intent_stage_best.pt` (frozen WM5)
-- **Teacher Implementation:** `scripts/policy/request_oracle.py`
-
----
-
-## Objective & Hypothesis
-
-In earlier experiments (DQN5 and DQN6), the agent frequently asked redundant questions on open roads, or missed subtle, dangerous cut-ins. 
-
-Can a **privileged simulation oracle**—which simulates candidate actions 5 steps ahead in a parallel copy of the road—generate high-quality demonstration labels so that the Request DQN learns to ask only when a message prevents a collision?
+- **Request Policy Checkpoint:** `checkpoints/experiment_7/best.pt`
+- **Frozen World Model:** `checkpoints/experiment_5/MLPx/intent_stage_best.pt`
+- **Teacher Script:** `scripts/policy/request_oracle.py`
 
 ---
 
-## How the Oracle Teacher Works
+## Why We Ran This
+
+Since useful questions only happen in a small fraction of driving moments (~6% of steps), standard RL struggles to spot them amid noisy rewards.
+
+If a simulator teacher tests every possible question in a copy of the road and tells `DQN7` which option actually gave the highest score after paying the `0.05` cost, can `DQN7` learn to ask selectively and beat every baseline?
+
+---
+
+## How the Simulator Teacher Works
 
 ```text
-Current Traffic Scene
+Current Road Scene
          │
          ▼
-[Fork Simulation into Parallel Worlds]
+[Test Each Option in a Copy of the Road]
          │
-   ├── Try "Ask Nobody" ──> Planner Rollout ──> Record 5-step return
-   ├── Try Ask Slot 0   ──> Planner Rollout ──> Record (Return - 0.05 Cost)
-   ├── Try Ask Slot 1   ──> Planner Rollout ──> Record (Return - 0.05 Cost)
+   ├── Try "Ask Nobody" ──> Plan & Drive 5 Steps ──> Score
+   ├── Try Ask Spot 0   ──> Plan & Drive 5 Steps ──> Score - 0.05 Cost
+   ├── Try Ask Spot 1   ──> Plan & Drive 5 Steps ──> Score - 0.05 Cost
    └── ...
          │
          ▼
-[Compare Outcomes]
-• Did asking improve the net return after paying the 0.05 request cost?
-  ├── YES ──> Label = "Ask this vehicle"
+[Pick the Best Option]
+• Did asking beat "Ask Nobody" after paying the 0.05 cost?
+  ├── YES ──> Label = "Ask this car"
   └── NO  ──> Label = "Ask Nobody"
          │
          ▼
-Train Request DQN via Behavior Cloning (Supervised Imitation)
+Train DQN7 by Copying the Teacher's Labels (Class-Balanced Imitation)
 ```
 
-1. **Privileged Evaluation:** For every decision step, the oracle tests every request option in a sandboxed simulator copy.
-2. **Net Return Scoring:** The oracle computes the true 5-step trajectory return minus the 0.05 communication penalty.
-3. **Conservative Default:** If asking doesn't clearly beat "Ask Nobody", the label defaults to asking nobody.
-4. **Behavior Cloning:** The deployed Request DQN is trained on these labels using class-balanced imitation learning.
+1. **Test every choice:** At each step, the teacher simulates asking nobody vs. asking each visible neighbor for 5 steps ahead.
+2. **Default to silence:** If asking doesn't clearly beat `Ask Nobody` after subtracting the `0.05` fee, the label is **Ask Nobody**.
+3. **Balance rare asks:** Because asking is rare (~6% of steps), we weight "ask" examples higher during training so `DQN7` doesn't ignore them.
+
+### Model Architectures
+
+| Model | Status | Input | Hidden Layers | Output | Encoding / Notes |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **World Model (`WM5`)** | Frozen (Exp. 5) | **118** (57 state + 5 action + 56 msg) | `256 → 256 → 128` (ReLU) | **57** next state + **1** reward | `intent_stage_best.pt` reused without retraining |
+| **Request Policy (`DQN7`)** | Trained | **45** (5 ego + 8×5 neighbors) | `128 → 128` (ReLU) | **9** logits / scores | `ego_control_v1` + `spatial_v1` (weighted behavior cloning) |
 
 ---
 
-## Benchmark Results (2,000 New Cut-In Trials)
+## Results
 
-Across 2,000 cut-in trials (1,000 scenes, seeds 1600000–1600999, each with the neighbour staying and merging), Experiment 7 significantly outperformed all previous learned policies and blind baselines:
+### 1. Large-Scale Cut-In Test (1,000 Twin Scenes / 2,000 Tests)
 
-| Policy | Cut-in Crashes | Crash Rate | Requests / Trial | Net Return | Mean Speed |
+| Policy | Cut-In Crashes | Crash Rate | Questions / Test | Net Score | Mean Speed |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Ask Nobody (Blind)** | 179 | 8.95% | **0.00** | 2.616 | 27.3 m/s |
-| **DQN6 (Experiment 6)** | 124 | 6.20% | 0.97 | 2.575 | 27.0 m/s |
-| **Experiment 7 (Oracle-Taught)** | **75** | **3.75%** | **0.75** | **2.631** | **27.0 m/s** |
+| **Ask Nobody (Silent)** | 179 | 8.95% | **0.00** | 2.616 | 27.3 m/s |
+| **Experiment 6 (`DQN6`)** | 124 | 6.20% | 0.97 | 2.575 | 27.0 m/s |
+| **Experiment 7 (`DQN7`)** | **75** | **3.75%** | **0.75** | **2.631** | **27.0 m/s** |
 
-The privileged oracle was not run on these 2,000 trials. On the 200 Experiment 6 test trials (seeds 1300000–1300099), it has 3 crashes (1.5%), 0.17 requests per trial and 2.718 net return. On the same 200 trials, Experiment 7 has 3 crashes and DQN6 has 9.
+On the 200 Experiment 6 test trials (seeds `1300000–1300099`), the privileged oracle itself had `3` crashes (`1.5%`, `0.17` requests, `2.718` score), `DQN7` matched those **`3` crashes**, and `DQN6` had `9`.
 
----
+### 2. Matched-Budget Test: Does *Whom* You Ask Matter? (200 Tests)
 
-## Matched-budget evaluation
+We tested whether `DQN7` actually picks the *right neighbor* rather than just getting lucky with timing. Under a strict budget of **1 question per test**, `Random slot*` asked at the exact same 143 moments as `DQN7`, but picked a random visible neighbor instead:
 
-Each policy faced the same 100 scene seeds (1800000–1800099), with one stay and one merge variant per seed. We held the Experiment 5 world model and guarded three-step planner fixed. Results below are means per trial, except for total crashes. Net return deducts 0.05 per request.
+| Policy | Budget / Test | Questions | Crashes / 200 | Driving Reward | Net Score |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Silent** | 0 | 0.000 | 15 | 2.622 | 2.622 |
+| **Ask All Visible** | Uncapped | 8.195 | 12 | 2.559 | 2.149 |
+| **Random** | 3 | 2.965 | 7 | 2.635 | 2.486 |
+| **`DQN7`** | 3 | 0.795 | **2** | **2.700** | 2.660 |
+| **Random slot\*** *(same timing as DQN7)* | 1 | 0.715 | 10 | 2.648 | 2.613 |
+| **`DQN7`** | 1 | 0.715 | **2** | **2.699** | **2.663** |
 
-| Policy | Request cap per trial | Requests | Crashes / 200 | Driving reward | Net return |
-| :--- | ---: | ---: | ---: | ---: | ---: |
-| Silent | Uncapped | 0.000 | 15 | 2.622 | 2.622 |
-| All visible | Uncapped | 8.195 | 12 | 2.559 | 2.149 |
-| Random | 3 | 2.965 | 7 | 2.635 | 2.486 |
-| DQN7 | 3 | 0.795 | 2 | 2.700 | 2.660 |
-| Random slot* | 1 | 0.715 | 10 | 2.648 | 2.613 |
-| DQN7 | 1 | 0.715 | 2 | 2.699 | 2.663 |
-
-At cap one, the random-slot control followed DQN7's decision about when to ask and chose a visible neighbor uniformly at random. Both policies queried on the same 143 trials. DQN7 recorded 2 crashes (1%) versus 10 (5%) for random neighbor selection, and achieved higher driving reward at identical observed communication usage.
+At identical question usage (`0.715`), choosing the right neighbor cut crashes from **10 down to 2**.
 
 ![Driving reward and collision rate against mean requests for caps of one, two and three](policy_graphs/tradeoff.png)
 
 ![Net return as the price of a request varies for fixed policies](policy_graphs/cost_sensitivity.png)
 
-The first plot varies the allowed request count and measures actual usage. The second applies different prices to the same recorded trajectories. The benchmark counts requests and records episode length. It does not measure transmitted bits or destination travel time.
+### 3. Normal Highway Trips (100 Episodes, 40 Steps Each)
 
-To reproduce the 2,200 trial runs and cost analysis, run these commands from the repository root with the saved DQN7 and Experiment 5 world-model checkpoints:
-
-```bash
-.venv/bin/python -m scripts.evaluation.evaluate_request_budget
-.venv/bin/python -m scripts.evaluation.analyze_request_budget
-```
-
-The scripts write per-trial records, summaries and plots under `results/experiment_7/evaluation/request_budget/`.
-
-## Ordinary Roads (Experiment 6 Configuration)
-
-Seed 1200000, 100 episodes of 40 steps, `--safety-guard --max-target-speed 30 --lane-change-guard --batched-planner`. The DQN6 and ask-nobody rows reproduce the published Experiment 6 numbers exactly.
-
-| Controller | Policy | Net Return | Requests / Episode | Crashes | Mean Speed |
+| Controller | Policy | Net Score | Questions / Trip | Crashes | Mean Speed |
 | :--- | :--- | :---: | :---: | :---: | :---: |
 | Original guard | Ask Nobody | **36.566** | 0.00 | 0 / 100 | 27.49 m/s |
-| Original guard | DQN6 | 35.801 | 16.88 | 0 / 100 | 27.53 m/s |
-| Original guard | Experiment 7 | 36.390 | 4.88 | 0 / 100 | 27.52 m/s |
+| Original guard | `DQN6` | 35.801 | 16.88 | 0 / 100 | 27.53 m/s |
+| Original guard | **`DQN7`** | 36.390 | **4.88** | 0 / 100 | 27.52 m/s |
 | `--comfort-ttc 6` | Ask Nobody | **36.391** | 0.00 | 0 / 100 | 27.41 m/s |
-| `--comfort-ttc 6` | DQN6 | 35.748 | 13.17 | 0 / 100 | 27.40 m/s |
-| `--comfort-ttc 6` | Experiment 7 | 36.118 | 4.93 | 0 / 100 | 27.36 m/s |
+| `--comfort-ttc 6` | `DQN6` | 35.748 | 13.17 | 0 / 100 | 27.40 m/s |
+| `--comfort-ttc 6` | **`DQN7`** | 36.118 | **4.93** | 0 / 100 | 27.36 m/s |
 
-Experiment 7 beats DQN6 by +0.589 [+0.420, +0.750] (original guard) and +0.370 [+0.274, +0.470] (`--comfort-ttc 6`) net return, with about a third of the requests. Ask nobody is still best on these roads, because no request prevents a crash there.
+On normal highways, `DQN7` cut questions by **71%** vs. `DQN6` (`16.88 → 4.88`). Ask nobody still edges ahead slightly on points because no crash is prevented on predictable open roads.
 
 ---
 
-## Policy Driving Videos
+## Driving Videos
 
-### 1. Ordinary Highway Driving
-The oracle-trained DQN completes all 100 steps on the shared experiment-video seed **120** with the executive safety guard active. It earns 90.661 driving reward and sends 69 requests:
+### 1. Normal Highway Driving (Seed 120)
+Completing all 100 steps on seed **120** with 0 crashes (`90.661` driving reward, `69` questions):
 
 ![Experiment 7 Ordinary Driving](images/dqn_experiment_7_policy.mp4)
 
-### 2. Cut-In Comparison
-When a neighboring car abruptly swerves into the ego lane, blind policies crash while the oracle-taught DQN asks early, predicts the maneuver, and brakes safely:
+### 2. Cut-In Comparisons
+When a neighbor suddenly swerves into our lane, silent policies accelerate and crash, while `DQN7` asks early, sees the intent, and brakes safely:
 
 | Scenario | Blind (Ask Nobody) | Learned Policy (Experiment 7) |
 | :--- | :--- | :--- |
@@ -125,9 +117,19 @@ When a neighboring car abruptly swerves into the ego lane, blind policies crash 
 
 ---
 
-## Key Findings & Conclusions
+## What We Learned & Next Step
 
-1. **40% Fewer Crashes:** In 2,000 cut-in trials, Experiment 7 slashed crashes from 124 down to 75 compared to DQN6.
-2. **First Positive Cost-Adjusted Return:** Because it avoids asking in obvious scenes, the net reward gained from avoiding crashes exceeds the 0.05 query cost, outperforming DQN6 in net return (+0.056).
-3. **Selective Querying:** Requests dropped by 23% compared to DQN6 (0.75 vs 0.97 per trial).
-4. **Highway Cruising Speed Maintained:** Cruising speed remains rock-solid at 27.0 m/s with no sluggish hesitation.
+1. **40% fewer crashes than `DQN6` (and 58% fewer than staying silent):** Across 2,000 cut-in tests, crashes fell from `179` (silent) and `124` (`DQN6`) down to **`75`**.
+2. **First learned policy to beat silence in cut-in net score:** Even after paying `0.05` per question, `DQN7` scored **`2.631`** vs. `2.616` for staying silent.
+3. **Asking the *right* neighbor matters:** Matching the exact same timing with a random neighbor crashed 5× as often (`10` vs. `2`).
+
+**Next:** In [Experiment 8](experiment_8.html), we tested whether letting `DQN7` practice live with Double-DQN could improve it even more.
+
+---
+
+## Reproduce Budget Benchmarks
+
+```bash
+.venv/bin/python -m scripts.evaluation.evaluate_request_budget
+.venv/bin/python -m scripts.evaluation.analyze_request_budget
+```

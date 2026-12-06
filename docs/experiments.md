@@ -1,74 +1,69 @@
-# Experiments Overview
+# Experiments: How Echo Evolved
 
-This hub outlines the progression of experiments in **Echo**, exploring communication-efficient cooperative driving across eight sequential milestones.
+Echo was built across **eight experiments**, each one solving a concrete problem uncovered by the one before it. Together, they tell the story of how we went from an early prototype that crashed almost every time to a policy that knows **when** to ask nearby cars for help and **cuts cut-in collisions by 40%**.
 
-Each experiment below has a dedicated page with detailed setup, world-model loss curves, request-policy graphs, and playable driving videos.
-
----
-
-## Experiment Progression at a Glance
-
-| Experiment | Focus Area | Dataset | Model Architecture | Key Outcome / Finding |
-| :--- | :--- | :---: | :---: | :--- |
-| **[Experiment 1](experiment_1.html)** | Baseline Integration | 26k transitions | 116 in / 55 out | Proved closed-loop pipeline connecting HighwayEnv, MLPx, and Request DQN. |
-| **[Experiment 2](experiment_2.html)** | Scaling & Intent Previews | 80k+ transitions | 116 in / 55 out | Added vehicle intent previews; established robust data collection pipelines. |
-| **[Experiment 3](experiment_3.html)** | Spatial Slot Realignment | 263k transitions | 116 in / 55 out | Fixed spatial slot alignment for neighbor messages around the ego vehicle. |
-| **[Experiment 4](experiment_4.html)** | Planner Forensics & Safety Guards | 566k transitions | 116 in / 55 out | Uncovered runaway speed; added physical safety guards that **cut crashes from 97% to 0%**. |
-| **[Experiment 5](experiment_5.html)** | Matched-Intent Scenarios | 145k transitions | **118 in / 57 out** | Proved communication value in cut-in scenes: intent messages **cut crashes in half (12 → 6)**. |
-| **[Experiment 6](experiment_6.html)** | Selective Requests | Reused Exp. 5 | Frozen WM5 + DQN | Added counterfactual redundancy penalty to discourage unnecessary queries. |
-| **[Experiment 7](experiment_7.html)** | Oracle-Taught Request Policy | 10k oracle labels | Frozen WM5 + BC DQN | Taught policy via privileged simulation oracle: **cut cut-in crashes by 40% (124 → 75)**. |
-| **[Experiment 8](experiment_8.html)** | Double-DQN Fine-Tuning | Online mixed-scenario replay | Frozen WM5 + Double DQN | Completed a stable 1,000-episode feasibility run and standalone evaluation. |
+Click any experiment below to view its setup, training graphs, and driving videos.
 
 ---
 
-## Detailed Experiment Sub-Sections
+## The Story: Step by Step
 
-<div class="cards">
-<p><a href="experiment_1.html"><strong>Experiment 1: Baseline Integration</strong></a><br>Initial proof-of-concept pipeline, 26k dataset, 3-step horizon selection, and baseline video.</p>
-<p><a href="experiment_2.html"><strong>Experiment 2: Data Scaling & Intent Previews</strong></a><br>Scaling to 80k+ transitions and querying non-mutating vehicle intent previews.</p>
-<p><a href="experiment_3.html"><strong>Experiment 3: Spatial Realignment & Baselines</strong></a><br>Binding messages to 8 fixed spatial slots around the ego and producing baseline checkpoints.</p>
-<p><a href="experiment_4.html"><strong>Experiment 4: Crash Forensics & Safety Guards</strong></a><br>Root cause analysis of planner failures and executive safety guards eliminating crashes (97% → 0%).</p>
-<p><a href="experiment_5.html"><strong>Experiment 5: Matched-Intent Challenge Scenarios</strong></a><br>Parallel stay vs. cut-in worlds proving that intent messages cut crashes in half (12 → 6).</p>
-<p><a href="experiment_6.html"><strong>Experiment 6: Selective Request Learning</strong></a><br>A training-only counterfactual teacher penalizes questions whose replies do not change the planner's move.</p>
-<p><a href="experiment_7.html"><strong>Experiment 7: Oracle-Taught Requests</strong></a><br>A privileged simulation oracle teaches the Request DQN via behavior cloning, slashing cut-in crashes to 3.75%.</p>
-<p><a href="experiment_8.html"><strong>Experiment 8: Double-DQN Fine-Tuning</strong></a><br>A standalone feasibility run using online action selection and target-network action evaluation.</p>
-</div>
+```text
+[1. First Loop] ─► [2. More Data] ─► [3. Fixed Slots] ─► [4. Safety Rules (97% → 0% crashes)]
+                                                                        │
+[8. Live Practice] ◄─ [7. Oracle Teacher (Best)] ◄─ [6. Fewer Asks] ◄─ [5. Twin Cut-In Tests]
+```
 
----
+### 1. [Experiment 1: Building the First Working Loop](experiment_1.html)
+- **What we did:** We connected the highway simulator, a world model that predicts what happens next, and a policy that decides which car to ask.
+- **What we learned:** Looking 3 steps ahead worked much better than looking 5 steps ahead (`0.34` vs. `0.64` reward error). However, the car still crashed **92%** of the time, and neighbor messages weren't organized by road position.
 
-## Controlled Request-Policy Comparison: Experiments 6–8
+### 2. [Experiment 2: Collecting More Data & Intent Previews](experiment_2.html)
+- **What we did:** We collected over 80,000 driving examples and let nearby cars share a preview of their next planned move when asked.
+- **What we learned:** Single-step predictions got sharper (`0.004263` loss), **but** the car still crashed **94.5%** of the time. Simply adding more data didn't make driving safe—and messages still shifted around depending on car IDs.
 
-All three checkpoints were evaluated with identical seeds, the frozen Experiment 5 MLPx, a 3-step planner, communication cost `0.05`, and the same safety controller.
+### 3. [Experiment 3: Locking Messages into Fixed Road Positions](experiment_3.html)
+- **What we did:** We organized nearby cars into 8 fixed spots around our vehicle (front, beside, and behind in the left, current, and right lanes) and hid empty spots so the car wouldn't ask empty space.
+- **What we learned:** The world model's 3-step accuracy jumped to **81.9%**. Even so, the car still crashed **88%** of the time—and on normal highways, asking nobody performed just as well because regular traffic was already easy to read.
 
-| Scenario | Policy | Return | Driving reward | Mean requests | Crashes |
-| :--- | :--- | ---: | ---: | ---: | ---: |
-| Paired intent, 400 trials | Experiment 6 DQN | 2.582 | 2.632 | 1.02 | 24 (6.00%) |
-| Paired intent, 400 trials | **Experiment 7 oracle-taught DQN** | **2.635** | **2.673** | **0.75** | **16 (4.00%)** |
-| Paired intent, 400 trials | Experiment 8 DDQN | 2.558 | 2.644 | 1.72 | 17 (4.25%) |
-| Ordinary highway, 100 episodes | Experiment 6 DQN | 35.540 | 36.259 | 14.38 | 0 |
-| Ordinary highway, 100 episodes | **Experiment 7 oracle-taught DQN** | **35.941** | 36.208 | **5.35** | **0** |
-| Ordinary highway, 100 episodes | Experiment 8 DDQN | 35.346 | **36.309** | 19.26 | **0** |
+### 4. [Experiment 4: Finding & Fixing the Crashes](experiment_4.html)
+- **What we did:** We replayed the crashes to find out why the car kept colliding. We discovered it was accelerating past 50 m/s and forgetting its own target speed. So we added simple safety rules: a 30 m/s speed limit, emergency braking, and lane-gap checks.
+- **What we learned:** Highway crashes dropped overnight from **97% to 0%**. Now that normal driving was safe, we needed harder test scenes where hidden driver intentions actually matter.
 
-**Overall finding:** Experiment 7 remains the best-balanced learned request policy. Experiment 8 nearly matches its intent safety, but its higher request rate lowers cost-adjusted return.
+### 5. [Experiment 5: Twin Cut-In Tests & a Smarter World Model](experiment_5.html)
+- **What we did:** We built "twin" cut-in tests where two scenes look completely identical at first, except in one the neighbor stays in its lane and in the other it suddenly cuts in front of us. We also gave the world model the car's own target speed and lane (`118` inputs total).
+- **What we learned:** Sharing hidden intent **cut crashes in half (12 → 6)** in controlled tests. However, when we trained a policy (`DQN5`) to ask on its own, it asked way too often (`33.3` times per highway trip) and wasted points on message fees.
 
----
+### 6. [Experiment 6: Penalizing Unnecessary Questions](experiment_6.html)
+- **What we did:** During training, we added an extra penalty (`0.10`) whenever a car's answer didn't actually change our driving move, and we smoothed out lane changes (`--comfort-ttc 6`).
+- **What we learned:** Unnecessary questions dropped roughly in half (`33.3 → 16.9` on highways; `1.88 → 1.04` in cut-ins), and smooth completed lane changes rose by 40% (`171 → 240`). Still, the car asked too often on safe open roads.
 
-## Cross-Experiment Comparison Matrix
+### 7. [Experiment 7: Learning from a Simulator Teacher](experiment_7.html) *(Best Overall)*
+- **What we did:** Instead of learning purely by trial and error, we built a simulator teacher that peeks 5 steps into the real future to see whether asking a question genuinely prevents a crash. Then we trained `DQN7` to copy the teacher's choices.
+- **What we learned:** Across 2,000 cut-in tests, `DQN7` **cut crashes by 40% compared to Experiment 6 (124 → 75)** and **58% compared to staying silent (179 → 75)**, while asking fewer questions (`0.75` per trial) and achieving the highest overall score (**2.631**).
 
-| Metric | Experiment 1 | Experiment 3 | Experiment 4 | Experiment 5 | Experiment 6 | Experiment 7 |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Total Dataset Size** | 26k | 263k | 566k | 145k paired trees | Reused Exp. 5 | ~10k oracle labels |
-| **State Vector Size** | 55 | 55 | 55 | **57 (ego controls)** | 57 | 57 |
-| **Total Model Inputs** | 116 | 116 | 116 | **118** | 118 | 118 |
-| **Highway Crashes (Guarded)** | n/a | ~88% (raw) | **0% (guarded)** | **0% (guarded)** | **0% (guarded)** | **0% (guarded)** |
-| **Cut-In Challenge Crashes** | n/a | n/a | 16 / 200 (blind) | 18 / 200 (DQN5) | 9 / 200 (DQN6) | **3 / 200 (Exp 7)** |
-| **Large-Scale Cut-In Crashes** | n/a | n/a | n/a | n/a | 124 / 2000 | **75 / 2000** |
-| **Primary Checkpoint** | `exp_1/best.pt` | `exp_3/best.pt` | `exp_4/best.pt` | `exp_5/intent_stage_best.pt` | `exp_6/RequestDQN/best.pt` | `exp_7/RequestDQN/best.pt` |
+### 8. [Experiment 8: Testing Extra Live Practice (Double-DQN)](experiment_8.html)
+- **What we did:** We took Experiment 7's policy and let it practice live for 1,000 more episodes using Double-DQN to see if extra online training could improve it even further.
+- **What we learned:** Driving stayed just as safe (`0%` highway crashes, `4.25%` cut-in crashes), **but** the policy drifted back to asking more than twice as often. Because those extra questions cost points, **Experiment 7 remains our best model**.
 
 ---
 
-## Current Recommendations
+## Side-by-Side Comparison: Experiments 6, 7, and 8
 
-- **Best Learned Cooperative Policy:** **Experiment 7** (`checkpoints/experiment_7/RequestDQN/best.pt`) with `--safety-guard --max-target-speed 30 --lane-change-guard`.
-- **Highway Cruising Baseline:** On open highways with predictable IDM traffic, **Ask Nobody** achieves zero communication overhead and collision-free driving.
-- **Why Communication Matters:** In high-speed, ambiguous cut-in scenes, intent messages are the only way to distinguish benign straight-driving cars from aggressive cut-in vehicles, reducing crashes from ~9% down to 3.75%.
+All three policies were tested on the exact same scenarios, world model, safety rules, and `0.05` cost per question:
+
+| Scenario | Policy | Net Score | Questions Asked | Crashes |
+| :--- | :--- | :---: | :---: | :---: |
+| **400 Twin Cut-In Tests** | Experiment 6 (`DQN6`) | 2.582 | 1.02 / test | 24 (6.00%) |
+| **400 Twin Cut-In Tests** | **Experiment 7 (`DQN7` — Best)** | **2.635** | **0.75 / test** | **16 (4.00%)** |
+| **400 Twin Cut-In Tests** | Experiment 8 (`Double-DQN`) | 2.558 | 1.72 / test | 17 (4.25%) |
+| **100 Normal Highway Trips** | Experiment 6 (`DQN6`) | 35.540 | 14.38 / trip | 0 (0.00%) |
+| **100 Normal Highway Trips** | **Experiment 7 (`DQN7` — Best)** | **35.941** | **5.35 / trip** | **0 (0.00%)** |
+| **100 Normal Highway Trips** | Experiment 8 (`Double-DQN`) | 35.346 | 19.26 / trip | 0 (0.00%) |
+
+---
+
+## Key Takeaway
+
+- **Recommended Policy:** Use **Experiment 7** (`checkpoints/experiment_7/best.pt`) with the safety rules turned on (`--safety-guard --max-target-speed 30 --lane-change-guard`).
+- **When Asking Pays Off:** On predictable open highways, **asking nobody** is slightly ahead on points (`0` crashes, `0` message cost). When a nearby car's next move is ambiguous, **Experiment 7** cuts cut-in collisions from ~9% down to **3.75%**.

@@ -1,158 +1,92 @@
-# Experiment 6: Selective Request Learning
+# Experiment 6: Penalizing Unnecessary Questions
 
-Experiment 6 asks a narrower question: can DQN5's excessive communication be
-reduced without losing the safety benefit of intent messages?
+**Where we came from:** In [Experiment 5](experiment_5.html), `DQN5` proved it could prevent a few cut-in crashes, **but** it asked `33.3` times per highway trip—wasting points on questions that didn't change anything.  
+**In Experiment 6**, we penalized useless questions during training and added a smoother lane-change controller.
 
-**Current status:** DQN6 with `--comfort-ttc 6` is the best learned and
-safety-oriented complete policy so far. Asking nobody remains the best
-communication-cost-adjusted baseline.
+- **Request Policy Checkpoint:** `checkpoints/experiment_6/RequestDQN/best.pt`
+- **Frozen World Model:** `checkpoints/experiment_5/MLPx/intent_stage_best.pt`
 
-## Setup
+---
 
-- Reuse the frozen Experiment 5 stage-balanced world model.
-- Train a new Request DQN for 1,000 episodes: 500 ordinary roads and 500 short
-  paired-intent episodes.
-- Preserve the fixed eight spatial request slots, public 45-value DQN state,
-  three-step planner, and full safety guard.
-- Store the new policy separately under Experiment 6.
+## Why We Ran This
 
-## Configuration
+Can we teach the request policy to stay quiet unless a neighbor's answer actually changes what our car does next—and can we make highway lane changes smoother at the same time?
 
-| Item | Value |
+---
+
+## What We Changed
+
+1. **Penalty for Pointless Questions (Training Only):**  
+   During training, we check what move the planner picks **with** the neighbor's answer versus **without** it. If the answer doesn't change the car's move at all, that question gets an extra **`0.10` penalty**. *(At test time, the car still only sees public road positions.)*
+2. **Smoother Lane-Change Controller (`--comfort-ttc 6`):**  
+   Adds an early 6-second warning zone so the car smoothly changes into an open lane instead of waiting to brake hard, plus short cooldowns (5 steps between lane changes, 3 steps after braking) to stop back-and-forth lane weaving.
+
+---
+
+## How It Was Set Up
+
+| Part | Setting |
 | :--- | :--- |
-| Frozen world model | `checkpoints/experiment_5/MLPx/intent_stage_best.pt` |
-| DQN episodes | 1,000 |
-| Communication cost | 0.05 per request |
-| Redundant-request penalty | 0.10 |
-| Replay | Equal ordinary/intent sampling |
-| Planner horizon | 3 |
-| Training seeds | Ordinary 1000000+, intent 1100000+ |
-| Evaluation seeds | Ordinary 1200000+, intent 1300000+ |
+| **Frozen World Model** | `checkpoints/experiment_5/MLPx/intent_stage_best.pt` |
+| **Training Episodes** | 1,000 (500 normal highways + 500 twin cut-in scenes) |
+| **Question Cost** | `0.05` per question |
+| **Useless-Question Penalty** | `0.10` extra penalty during training if the answer changes nothing |
+| **Look-Ahead & Safety** | 3-step planner with full safety rules |
 
-The new teacher signal compares the planner's action with the selected message
-against its action with no message. If the response changes nothing, that
-request receives an additional 0.10 training penalty. This comparison is used
-only to shape the training reward; the deployed DQN cannot see private intent.
+### Model Architectures
 
-## Commands
+| Model | Status | Input | Hidden Layers | Output | Encoding / Notes |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **World Model (`WM5`)** | Frozen (Exp. 5) | **118** (57 state + 5 action + 56 msg) | `256 → 256 → 128` (ReLU) | **57** next state + **1** reward | `intent_stage_best.pt` reused without retraining |
+| **Request Policy (`DQN6`)** | Trained | **45** (5 ego + 8×5 neighbors) | `128 → 128` (ReLU) | **9** Q-values | `ego_control_v1` + `spatial_v1` (with redundancy penalty) |
 
-```bash
-.venv/bin/python -m scripts.training.train_request_dqn \
-  --experiment 6 --episodes 1000 --seed 0 \
-  --mlpx-checkpoint checkpoints/experiment_5/MLPx/intent_stage_best.pt \
-  --scenario-mix mixed --ordinary-seed 1000000 --challenge-seed 1100000 \
-  --request-state-encoding ego_control_v1 \
-  --communication-cost 0.05 --redundant-request-penalty 0.10 \
-  --safety-guard --max-target-speed 30 --lane-change-guard --batched-planner
-```
-
-The ordinary and paired-intent evaluations use the same guard flags and explicit
-Experiment 5 world-model checkpoint. Their complete commands and settings are
-stored in the evaluation summaries listed under Artifacts.
+---
 
 ## Results
 
-| Traffic set | Policy | Adjusted return | Driving reward | Requests | Crashes |
-| :--- | :--- | ---: | ---: | ---: | ---: |
-| 100 ordinary episodes | Ask nobody | **36.566** | 36.566 | 0.00 / episode | 0 / 100 |
-| 100 ordinary episodes | DQN6 | 35.801 | **36.645** | 16.88 / episode | 0 / 100 |
-| 200 intent trials | Ask nobody | **2.643** | 2.643 | 0.00 / trial | 14 / 200 |
-| 200 intent trials | DQN6 | 2.597 | **2.649** | 1.04 / trial | **9 / 200** |
+### 1. `DQN6` vs. `DQN5` & `Ask Nobody` (Same Fresh Seeds)
 
-On the exact same fresh seeds, DQN6 improved over DQN5:
+| Traffic Set | Policy | Net Score | Driving Reward | Questions Asked | Crashes |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| **100 Normal Trips** | Ask Nobody | **36.566** | 36.566 | 0.00 / trip | 0 / 100 |
+| **100 Normal Trips** | `DQN5` | 34.943 | — | 33.31 / trip | 0 / 100 |
+| **100 Normal Trips** | **`DQN6`** | 35.801 | **36.645** | **16.88 / trip** | 0 / 100 |
+| **200 Twin Cut-In Tests** | Ask Nobody | **2.643** | 2.643 | 0.00 / test | 14 / 200 |
+| **200 Twin Cut-In Tests** | `DQN5` | 2.563 | — | 1.88 / test | 10 / 200 |
+| **200 Twin Cut-In Tests** | **`DQN6`** | 2.597 | **2.649** | **1.04 / test** | **9 / 200** |
 
-| Traffic set | DQN5 return | DQN6 return | DQN5 requests | DQN6 requests | DQN5 crashes | DQN6 crashes |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Ordinary | 34.943 | **35.801** | 33.31 | **16.88** | 0 | 0 |
-| Intent | 2.563 | **2.597** | 1.88 | **1.04** | 10 / 200 | **9 / 200** |
+### 2. Smoother Lane-Change Controller (100 Normal Trips)
 
-## Graphs
+| Metric | Original Guard | Smooth Controller (`--comfort-ttc 6`) |
+| :--- | :---: | :---: |
+| **Clean Lane Changes** | 171 | **240** (+40%) |
+| **Questions / Trip** | 16.88 | **13.17** |
+| **Net Score** | **35.801** | 35.748 |
+| **Crashes** | **0 / 100** | **0 / 100** |
 
+---
+
+## Training Graphs & Video
+
+### Request Policy Training Curves
 ![Experiment 6 DQN training](training_graphs/experiment_6_dqn_training.png)
 
 ![Experiment 6 training by traffic source](training_graphs/experiment_6_dqn_by_scenario.png)
 
+### Policy Comparison
 ![Experiment 6 policy comparison](policy_graphs/experiment_6_dqn_comparison.png)
 
-## Rendering
-
-```bash
-.venv/bin/python -m scripts.evaluation.render_request_dqn \
-  --experiment 6 --episodes 1 --seed 120 --duration 100 --delay 0.15 \
-  --safety-guard --max-target-speed 30 --lane-change-guard --comfort-ttc 6
-```
-
-The renderer automatically loads DQN6 and its stored Experiment 5 world-model
-path. The overlay identifies requested vehicles, displays their exact replies,
-and reports safety-guard interventions.
-
-### Recorded DQN6 rollout
+### Driving Video (Seed 120)
+Driving all 100 steps on highway seed **120** with the smooth controller (`90.661` driving reward, `52` questions, `0` crashes):
 
 ![Experiment 6 DQN policy video](images/dqn_experiment_6_policy.mp4)
 
-This recording uses the shared experiment-video seed **120** and the smooth
-controller configuration. It completes all 100 steps without a crash, earns
-90.661 driving reward, and sends 52 requests.
+---
 
-### Smooth controller follow-up
+## What We Learned & Next Step
 
-The optional `--comfort-ttc 6` controller reacts before emergency braking,
-uses a safe lane only when it offers at least equal forward clearance, waits
-five decisions before another lane command, and blocks acceleration for three
-decisions after braking.
+1. **Questions dropped by ~50%:** Compared to `DQN5`, the redundancy penalty cut questions roughly in half on both highways (`33.31 → 16.88`) and cut-in tests (`1.88 → 1.04`).
+2. **40% more clean lane changes:** The smooth controller increased completed lane changes from `171` to `240` with zero crashes.
+3. **Still asked too much on safe roads:** Because `DQN6` still asked ~17 times on safe highways, `Ask Nobody` still scored higher overall. Trial-and-error RL alone wasn't learning *when* to stay silent.
 
-| 100 ordinary roads | Original guard | Smooth controller |
-| :--- | ---: | ---: |
-| Adjusted return | **35.801** | 35.748 |
-| Driving reward | **36.645** | 36.407 |
-| Mean speed | **27.527 m/s** | 27.401 m/s |
-| Completed lane changes | 171 | **240** |
-| Requests | 16.88 | **13.17** |
-| Crashes | **0** | **0** |
-
-The smooth controller increased completed lane changes by 40% while changing
-adjusted return by only -0.053. On the same 200 intent trials it preserved the
-4.5% crash rate (9/200), 1.04 requests per trial, and nearly identical return
-(2.594 versus 2.597).
-
-## Evaluation
-
-- On ordinary roads, DQN6 and asking nobody both completed all 100 episodes
-  without crashing. DQN6's messages cost 0.765 adjusted return on average;
-  the paired bootstrap 95% interval for DQN6 minus none is [-0.916, -0.606].
-- In paired-intent trials, DQN6 avoided five crashes that occurred under the
-  no-request policy and introduced none. Its adjusted-return difference was
-  -0.046, with a scene-clustered 95% interval of [-0.078, -0.012].
-- DQN6 beat random and all-request baselines on adjusted return in both traffic
-  sets.
-- Against DQN5 on identical seeds, DQN6 approximately halved communication,
-  improved adjusted return in both traffic sets, and avoided one additional
-  intent crash.
-- The teacher improved request selectivity and safety, but did not make
-  communication cost-effective relative to asking nobody.
-
-### Final interpretation
-
-Use **DQN6 + the smooth controller** for rendering, safety-oriented evaluation,
-and future development. Use **ask nobody** as the reward baseline that every
-future communication policy must beat after message costs.
-
-## Artifacts
-
-- Checkpoint: `checkpoints/experiment_6/RequestDQN/best.pt`
-- Resumable state: `checkpoints/experiment_6/RequestDQN/latest.pt`
-- Training run: `results/experiment_6/RequestDQN/experiments/20261120_150538_request_dqn/`
-- Ordinary evaluation: `results/experiment_6/evaluation/selective_ordinary/`
-- Intent evaluation: `results/experiment_6/evaluation/selective_intent/`
-- Same-seed DQN5 ordinary comparison: `results/experiment_6/evaluation/dqn5_same_seed_ordinary/`
-- Same-seed DQN5 intent comparison: `results/experiment_6/evaluation/dqn5_same_seed_intent/`
-- Smooth-controller ordinary evaluation: `results/experiment_6/evaluation/controller_v3_ordinary/`
-- Smooth-controller intent evaluation: `results/experiment_6/evaluation/controller_v3_intent/`
-
-## Notes
-
-The increasing TD loss means the final checkpoint should not be described as
-fully converged. More episodes alone are unlikely to solve the remaining gap.
-The next useful experiment is a stronger teacher or validation-selected penalty
-sweep that suppresses ordinary-road requests while retaining the five avoided
-intent crashes.
+**Next:** In [Experiment 7](experiment_7.html), we replaced trial-and-error guessing with a simulator teacher that shows `DQN` exactly when a question pays off.

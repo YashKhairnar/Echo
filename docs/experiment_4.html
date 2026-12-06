@@ -33,52 +33,55 @@
     @media (max-width: 720px) { .layout { display: block; } aside { width: 100%; height: auto; position: static; } nav a { display: inline-block; } main { width: 100%; padding: 18px 10px; } article { padding: 22px 18px; } }
   </style>
 </head>
-<body><div class="layout"><aside><div class="brand">Echo Docs</div><p class="tagline">Cooperative driving and intent-aware world models</p><nav><div class="nav-group"><div class="nav-label">Overview</div><a href="index.html">Home</a><a href="timeline.html">Timeline</a><a href="progress_log.html">Progress log</a></div><div class="nav-group"><div class="nav-label">System</div><a href="mlpx.html">MLPx world model</a><a href="planner.html">Planner</a><a href="policy.html">Policy</a><a href="dqn_policy.html">Request DQN</a><a href="rendering.html">Rendering</a></div><div class="nav-group"><div class="nav-label">Experiments</div><a href="experiments.html">Overview</a><a href="experiment_1.html">Experiment 1: Baseline</a><a href="experiment_2.html">Experiment 2: Scaled Data</a><a href="experiment_3.html">Experiment 3: Spatial Slots</a><a class="active" href="experiment_4.html">Experiment 4: Safety Guards</a><a href="experiment_5.html">Experiment 5: Intent Scenarios</a><a href="experiment_6.html">Experiment 6: Selective Requests</a><a href="experiment_7.html">Experiment 7: Oracle Teacher</a><a href="experiment_8.html">Experiment 8: Double DQN</a></div><div class="nav-group"><div class="nav-label">Data and Benchmarks</div><a href="intent_aware_data_collection.html">Intent-aware collection</a><a href="training.html">Training runbook</a><a href="dataset_dashboard.html">Dataset dashboard</a><a href="intent_scenarios.html">Intent scenarios</a><a href="merge_scenario.html">Merge scenario</a></div></nav></aside><main><article><h1 class="experiment-title">Experiment 4: Planner Crash Forensics &amp; Safety Guards</h1>
-<p><strong>Experiment 4</strong> conducted a forensic investigation into why raw neural world-model planning crashed on test seeds despite low training loss, and introduced <strong>executive safety guards</strong> that completely eliminated crashes.</p>
+<body><div class="layout"><aside><div class="brand">Echo Docs</div><p class="tagline">Cooperative driving and intent-aware world models</p><nav><div class="nav-group"><div class="nav-label">Overview</div><a href="index.html">Home</a><a href="timeline.html">Timeline</a><a href="progress_log.html">Progress log</a></div><div class="nav-group"><div class="nav-label">System</div><a href="mlpx.html">MLPx world model</a><a href="planner.html">Planner</a><a href="policy.html">Policy</a><a href="dqn_policy.html">Request DQN</a><a href="rendering.html">Rendering</a></div><div class="nav-group"><div class="nav-label">Experiments</div><a href="experiments.html">Overview</a><a href="experiment_1.html">Experiment 1: Baseline</a><a href="experiment_2.html">Experiment 2: Scaled Data</a><a href="experiment_3.html">Experiment 3: Spatial Slots</a><a class="active" href="experiment_4.html">Experiment 4: Safety Guards</a><a href="experiment_5.html">Experiment 5: Intent Scenarios</a><a href="experiment_6.html">Experiment 6: Selective Requests</a><a href="experiment_7.html">Experiment 7: Oracle Teacher</a><a href="experiment_8.html">Experiment 8: Double DQN</a></div><div class="nav-group"><div class="nav-label">Data and Benchmarks</div><a href="intent_aware_data_collection.html">Intent-aware collection</a><a href="training.html">Training runbook</a><a href="dataset_dashboard.html">Dataset dashboard</a><a href="intent_scenarios.html">Intent scenarios</a><a href="merge_scenario.html">Merge scenario</a></div></nav></aside><main><article><h1 class="experiment-title">Experiment 4: Finding &amp; Fixing the Crashes</h1>
+<p><strong>Where we came from:</strong> In <a href="experiment_3.html">Experiment 3</a>, even with fixed spatial slots and good prediction accuracy, the car still crashed ~88% of the time. <strong>In Experiment 4</strong>, we replayed those crashes to find the root causes and added simple <strong>safety rules</strong> that dropped highway crashes from <strong>97% to 0%</strong>.</p>
 <ul>
 <li><strong>World Model Checkpoint:</strong> <code>checkpoints/experiment_4/MLPx/best.pt</code></li>
-<li><strong>Key Code Implementation:</strong> <code>src/cooperative_driving/planner/safety.py</code></li>
+<li><strong>Safety Guard Code:</strong> <code>src/cooperative_driving/planner/safety.py</code></li>
 </ul>
 <hr>
-<h2>Objective &amp; Hypothesis</h2>
-<p>Why does a world model with 86% action agreement crash &gt;90% of the time in closed-loop driving, and can lightweight safety constraints guarantee collision-free navigation without slowing down cruising speed?</p>
+<h2>Why We Ran This</h2>
+<p>Why does a world model with &gt;80% accuracy crash almost every time when driving on its own? And can simple safety checks fix it without making the car drive too slowly?</p>
 <hr>
-<h2>The Three Forensic Discoveries</h2>
-<p>During 20-seed deep-dive replaying, three structural failure modes were uncovered:</p>
+<h2>What We Found When We Replayed the Crashes</h2>
+<p>Watching 20 crashes step by step revealed three simple bugs:</p>
 <ol>
-<li><strong>Runaway Target Speed:</strong> Because HighwayEnv gives higher rewards for higher speeds (up to 30 m/s) and lacked an environment cap, the planner continuously issued <code>FASTER</code> commands, pushing vehicle speed above 50 m/s until braking was physically impossible.</li>
-<li><strong>Missing Controller Memory:</strong> The kinematic observation tracked vehicle speed, but omitted the ego's <em>target speed</em> and <em>target lane</em>. Without knowing whether the car was already attempting to accelerate or change lanes, the world model could not reliably predict the next step.</li>
-<li><strong>Continuation Optimism:</strong> In near-crash scenarios, the world model was overly optimistic about recovering on steps 2 and 3, repeatedly choosing <code>IDLE</code> instead of braking.</li>
+<li><strong>Runaway Speed:</strong> Because higher speeds give higher rewards (up to 30 m/s) and there was no speed limit, the planner kept hitting <code>FASTER</code> until the car exceeded <strong>50 m/s</strong>—way too fast to stop in time.</li>
+<li><strong>Missing Own-Car Memory:</strong> The world model could see the car's current speed, <strong>but not</strong> its target speed or target lane. Without knowing if it was already trying to speed up or change lanes, its predictions drifted.</li>
+<li><strong>Over-Optimism:</strong> Right before a crash, the planner often assumed it could recover in steps 2 or 3 and chose <code>IDLE</code> instead of braking.</li>
 </ol>
 <hr>
-<h2>The Solution: Executive Safety Guards (<code>safety.py</code>)</h2>
-<p>A four-rule filter was added to inspect planner decisions before execution:</p>
+<h2>The Fix: 4 Simple Safety Rules (<code>safety.py</code>)</h2>
+<p>We added a lightweight safety filter that checks the planner's chosen move before the car executes it:</p>
 <ol>
-<li><strong>30 m/s Speed Cap (<code>--max-target-speed 30</code>):</strong> Blocks <code>FASTER</code> if target speed is ≥ 30 m/s.</li>
-<li><strong>Road Boundary Protection:</strong> Blocks <code>LANE_LEFT</code> on lane 0 and <code>LANE_RIGHT</code> on lane 3.</li>
-<li><strong>Front Braking Guard (<code>--safety-guard</code>):</strong> Forces <code>SLOWER</code> if front clearance &lt; 8 m or closing TTC &lt; 3 s.</li>
-<li><strong>Destination Clearance Guard (<code>--lane-change-guard</code>):</strong> Blocks lane changes if the target lane lacks 8 m clearance or while a maneuver is settling.</li>
+<li><strong>30 m/s Speed Limit (<code>--max-target-speed 30</code>):</strong> Blocks <code>FASTER</code> once target speed reaches 30 m/s.</li>
+<li><strong>Stay on the Road:</strong> Blocks turning left from the leftmost lane or right from the rightmost lane.</li>
+<li><strong>Emergency Braking (<code>--safety-guard</code>):</strong> Forces <code>SLOWER</code> if the car ahead is closer than 8 meters or less than 3 seconds away.</li>
+<li><strong>Safe Lane Changes (<code>--lane-change-guard</code>):</strong> Blocks a lane change if there isn't 8 meters of room in the target lane, or if the car is still finishing its previous turn.</li>
 </ol>
 <hr>
-<h2>Benchmark Results Across 100 Fresh Seeds</h2>
-<div class="table-wrap"><table><thead><tr><th>Controller Setup</th><th>Crashes</th><th>Finished Full Episode</th><th>Mean Speed</th><th>Settled Lane Changes</th></tr></thead><tbody><tr><td><strong>Raw 3-Step MLPx (No Guards)</strong></td><td>97 / 100</td><td>3%</td><td>32.0 m/s</td><td>—</td></tr><tr><td><strong>MLPx + Speed Cap + Braking Guard</strong></td><td>6 / 100</td><td>94%</td><td>27.3 m/s</td><td>257 commands</td></tr><tr><td><strong>MLPx + Full Destination Guard</strong></td><td><strong>0 / 100</strong></td><td><strong>100%</strong></td><td><strong>27.4 m/s</strong></td><td><strong>165 settled</strong></td></tr><tr><td><em>Rule-Based Geometry Baseline</em></td><td>0 / 100</td><td>100%</td><td>26.8 m/s</td><td>—</td></tr></tbody></table></div>
+<h2>Model Architectures</h2>
+<div class="table-wrap"><table><thead><tr><th>Model</th><th>Status</th><th>Input</th><th>Hidden Layers</th><th>Output</th><th>Encoding / Notes</th></tr></thead><tbody><tr><td><strong>World Model (<code>WM4</code>)</strong></td><td>Trained</td><td><strong>116</strong> (55 state + 5 action + 56 msg)</td><td><code>256 → 256 → 128</code> (ReLU)</td><td><strong>55</strong> next state + <strong>1</strong> reward</td><td><code>kinematics_v1</code> (566k balanced examples)</td></tr><tr><td><strong>Request Policy (<code>DQN3</code>)</strong></td><td>Reused (Exp. 3)</td><td><strong>45</strong> (5 ego + 8×5 neighbors)</td><td><code>128 → 128</code> (ReLU)</td><td><strong>9</strong> Q-values</td><td><code>spatial_v1</code> (transferred onto <code>WM4</code> + guard)</td></tr></tbody></table></div>
 <hr>
-<h2>World Model Training &amp; Policy Comparison</h2>
-<h3>World Model Training Loss (WM4)</h3>
-<p>Trained on 566k counterfactual records balanced equally across all 5 ego commands:</p>
+<h2>Results Across 100 Fresh Highway Trips</h2>
+<div class="table-wrap"><table><thead><tr><th>Setup</th><th>Crashes</th><th>Finished Trip</th><th>Average Speed</th><th>Clean Lane Changes</th></tr></thead><tbody><tr><td><strong>No Safety Rules (Raw Planner)</strong></td><td>97 / 100</td><td>3%</td><td>32.0 m/s</td><td>—</td></tr><tr><td><strong>+ Speed Limit &amp; Braking Rule</strong></td><td>6 / 100</td><td>94%</td><td>27.3 m/s</td><td>257 commands</td></tr><tr><td><strong>+ All 4 Safety Rules</strong></td><td><strong>0 / 100</strong></td><td><strong>100%</strong></td><td><strong>27.4 m/s</strong></td><td><strong>165 settled</strong></td></tr><tr><td><em>Hand-Written Rule Baseline</em></td><td>0 / 100</td><td>100%</td><td>26.8 m/s</td><td>—</td></tr></tbody></table></div>
+<hr>
+<h2>Training Graphs &amp; Video</h2>
+<h3>World Model Training Loss (<code>WM4</code>)</h3>
+<p>Trained on 566,000 examples balanced equally across all 5 driving moves:</p>
 <p><img src="training_graphs/experiment_4_mlpx_training.png" alt="Experiment 4 World Model Training" style="max-width:100%; height:auto;"></p>
-<h3>Guarded Policy Comparison</h3>
-<p>Comparing DQN3, Ask Nobody, Random, and All across 100 guarded episodes:</p>
+<h3>Policy Comparison (With Safety Rules On)</h3>
+<p>Comparing <code>DQN3</code>, <code>Ask Nobody</code>, <code>Random</code>, and <code>Ask Everyone</code> across 100 safe trips:</p>
 <p><img src="policy_graphs/experiment_4_transfer_comparison.png" alt="Experiment 4 Guarded Policy Transfer Comparison" style="max-width:100%; height:auto;"></p>
-<hr>
-<h2>Guarded Policy Video</h2>
-<p>Driving across all 100 timesteps on the shared experiment-video seed <strong>120</strong> with no crash:</p>
+<h3>Driving Video (Seed 120)</h3>
+<p>Driving all 100 steps on highway seed <strong>120</strong> with <strong>0 crashes</strong>:</p>
 <p><video controls preload="metadata" style="max-width:100%; height:auto; border-radius:10px;"><source src="images/dqn_experiment_4_guarded_policy.mp4" type="video/mp4">Your browser does not support embedded video.</video></p>
 <hr>
-<h2>Key Findings &amp; Lessons Learned</h2>
+<h2>What We Learned &amp; Next Step</h2>
 <ol>
-<li><strong>Crashes Reduced from 97% to 0%:</strong> Adding executive safety guards completely eliminated collisions while preserving highway speed.</li>
-<li><strong>Kinematics Suffice on Normal Highways:</strong> Across 100 guarded episodes, asking nobody achieved 37.00 return with 0 crashes. DQN3 requested 16.1 times per episode but gained only +0.05 reward, losing net return due to message costs.</li>
-<li><strong>The Next Frontier:</strong> To demonstrate the true value of communication, we need scenarios where neighbors hide their true destination lane—leading directly to Experiment 5.</li>
-</ol></article></main></div></body>
+<li><strong>Crashes dropped from 97% to 0%:</strong> Simple safety rules completely stopped highway collisions while keeping full cruising speed (<code>27.4 m/s</code>).</li>
+<li><strong>Normal highways don't require questions:</strong> With safety rules on, <code>Ask Nobody</code> scored <code>37.00</code> with <code>0</code> crashes. <code>DQN3</code> asked 16.1 times per trip for almost no gain (<code>+0.05</code> driving reward) and lost points to message fees.</li>
+<li><strong>We needed a harder test:</strong> To prove when communication truly helps, we needed scenes where another car hides a dangerous move until the last second.</li>
+</ol>
+<p><strong>Next:</strong> In <a href="experiment_5.html">Experiment 5</a>, we built "twin" cut-in tests and gave the world model the car's own target speed and lane.</p></article></main></div></body>
 </html>

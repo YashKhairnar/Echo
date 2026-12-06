@@ -1,53 +1,72 @@
-# Experiment 1: Baseline Integration
+# Experiment 1: Building the First Working Loop
 
-**Experiment 1** is the initial proof-of-concept pipeline connecting Farama's HighwayEnv, the neural World Model (**MLPx**), and the learned communication policy (**Request DQN**).
+**Experiment 1** was our first end-to-end prototype. It connected the highway simulator, a neural world model (`WM1`) that predicts what happens next, and a communication policy (`DQN1`) that decides when to ask another car for help.
 
 - **World Model Checkpoint:** `checkpoints/experiment_1/MLPx/best.pt`
-- **Request DQN Checkpoint:** `checkpoints/experiment_1/RequestDQN/best.pt`
+- **Request Policy Checkpoint:** `checkpoints/experiment_1/RequestDQN/best.pt`
 
 ---
 
-## Objective & Hypothesis
+## Why We Ran This
 
-Can an autonomous ego vehicle on a multi-lane highway send discrete communication requests to neighboring vehicles, predict the outcomes of its candidate actions using a neural world model, and learn a Q-policy to decide when to ask?
+Before trying to optimize communication, we needed to answer one basic question: can a self-driving car ask nearby vehicles for information, imagine a few steps into the future with a neural network, and pick its driving moves in a closed loop?
 
 ---
 
-## Setup & Configuration
+## How It Was Set Up
 
-| Parameter | Setting | Description |
+| Part | Setting | Plain-English Meaning |
 | :--- | :--- | :--- |
-| **Environment** | `CustomEnv` | 4 lanes, 1 controlled ego, 9 background vehicles |
-| **Dataset Size** | 26,597 transitions | Combined random exploration and simple request queries |
-| **World Model (WM1)** | 116 in / 55 out | 3-layer MLP (`256 → 256 → 128`), MSE loss on next-state and reward |
-| **Planning Horizon** | 3 steps | Simulates 5³ = 125 action trajectories |
-| **Request DQN (DQN1)** | 1,000 episodes | ε-greedy Q-learning, communication cost = 0.05 per message |
+| **Highway Road** | `CustomEnv` | 4 lanes, 1 car we control, 9 background cars |
+| **Training Data** | 26,597 steps | Examples of random driving and simple questions |
+| **World Model (`WM1`)** | 116 in / 55 out | Predicts the next road positions and reward |
+| **Look-Ahead** | 3 steps | Tests all 5³ = 125 possible 3-step move sequences |
+| **Request Policy (`DQN1`)** | 1,000 episodes | Learns whom to ask; each question costs `0.05` points |
+
+### Model Architectures Trained
+
+| Model | Status | Input | Hidden Layers | Output | Encoding / Notes |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **World Model (`WM1`)** | Trained | **116** (55 state + 5 action + 56 msg) | `256 → 256 → 128` (ReLU) | **55** next state + **1** reward | `kinematics_v1` (list-ordered messages) |
+| **Request Policy (`DQN1`)** | Trained | **45** (5 ego + 8×5 neighbors) | `128 → 128` (ReLU) | **9** Q-values | `compressed_v0` (encounter-order actions) |
 
 ---
 
-## Training Metrics
+## Results (200 Highway Trips)
+
+| Component / Policy | Metric | Result | Takeaway |
+| :--- | :--- | :---: | :--- |
+| **World Model (3 vs. 5 steps)** | Reward Prediction Error | **0.34** vs. 0.64 | Looking 3 steps ahead is much more accurate than 5 |
+| **Ask Nobody (Baseline)** | Score / Crashes | 13.070 / 99.0% | Without safety rules, almost every trip crashed |
+| **DQN1 (1,000 episodes)** | Score / Crashes | **14.955** / **92.0%** | Asked 5.04 times/trip; slightly better than silence, still unsafe |
+
+---
+
+## Training Graphs
 
 ### World Model Training Loss
-The model converged cleanly on next-state kinematics and driving reward MSE:
+The world model learned to predict next-step car positions and rewards smoothly:
 ![Experiment 1 World Model Training](training_graphs/mlpx_training_losses.png)
 
-### Request DQN Training
-Late episode returns improved, but high crash rates persisted:
+### Request Policy Training
+Scores improved late in training, though crashes remained common:
 ![Experiment 1 DQN Training](training_graphs/request_dqn_training.png)
 
 ---
 
-## Policy Driving Video
+## Driving Video (Seed 120)
 
-On the shared 100-step experiment-video seed **120**, the ego vehicle queries neighbors but crashes after 6 steps because the driving planner has no speed cap or safety guardrails:
+On highway seed **120**, our car asks nearby vehicles for help, **but** crashes after 6 steps because it has no speed limit or braking rules yet:
 
 ![Experiment 1 Policy Video](images/dqn_experiment_1_policy.mp4)
 
 ---
 
-## Key Findings & Lessons Learned
+## What We Learned & Next Step
 
-1. **Working Integration:** Successfully proved the closed-loop pipeline between HighwayEnv, MLPx, and Request DQN.
-2. **3-Step Horizon Superiority:** Rollout evaluation showed that a 3-step horizon had substantially lower reward error (0.34 MAE) and higher action agreement than a 5-step horizon (0.64 MAE), establishing the 3-step standard for all future experiments.
-3. **High Collision Rates (>80%):** Without safety guards, the ego car repeatedly accelerated into traffic ahead.
-4. **Message Alignment Bug:** In this initial version, messages were indexed by vehicle encounter order rather than fixed spatial positions relative to the ego. This required a dedicated architectural fix in Experiment 3.
+1. **The loop works:** The simulator, world model, and request policy successfully ran together from end to end.
+2. **3-step planning wins:** Looking 3 steps ahead had almost half the prediction error of 5 steps (`0.34` vs. `0.64`), so we made 3 steps our standard.
+3. **Why it still crashed (>90%):** The planner had no speed cap or safety rules, so it kept accelerating into slower cars ahead.
+4. **A subtle bug in messages:** Messages were listed in whatever order cars appeared, rather than fixed spots around our car.
+
+**Next:** In [Experiment 2](experiment_2.html), we collected 3× more data and let nearby cars share previews of their next planned move.

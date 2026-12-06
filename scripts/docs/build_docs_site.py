@@ -14,9 +14,21 @@ ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs"
 
 
+def _inline_media(match):
+    alt, source = match.groups()
+    if source.lower().endswith(".mp4"):
+        return (
+            '<video controls preload="metadata" style="max-width:100%; height:auto; border-radius:8px;">'
+            f'<source src="{html.escape(source, quote=True)}" type="video/mp4">'
+            f'{html.escape(alt)}</video>'
+        )
+    return f'<img src="{html.escape(source, quote=True)}" alt="{html.escape(alt, quote=True)}" style="max-width:100%; height:auto;">'
+
+
 def inline(text):
     text = html.escape(text, quote=False)
     text = re.sub(r"`([^`]+)`", r"<code>\1</code>", text)
+    text = re.sub(r"!\[([^]]*)\]\(([^)]+)\)", _inline_media, text)
     text = re.sub(r"\[([^]]+)\]\(([^)]+)\)", r'<a href="\2">\1</a>', text)
     text = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", text)
     text = re.sub(r"\*([^*]+)\*", r"<em>\1</em>", text)

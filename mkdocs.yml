@@ -1,0 +1,51 @@
+site_name: Echo Docs
+site_description: Communication-efficient cooperative driving and intent-aware world models
+site_url: https://yashkhairnar.github.io/Echo/
+repo_url: https://github.com/YashKhairnar/Echo
+repo_name: YashKhairnar/Echo
+edit_uri: ""
+use_directory_urls: false
+
+theme:
+  name: mkdocs
+  custom_dir: overrides
+  color_mode: auto
+  user_color_mode_toggle: true
+
+markdown_extensions:
+  - tables
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.arithmatex:
+      generic: true
+  - toc:
+      permalink: true
+
+nav:
+  - Home: index.md
+  - Overview:
+      - Progress Log: progress_log.md
+      - Project Timeline: timeline.md
+  - System:
+      - MLPx World Model: mlpx.md
+      - Planner & Safety Guard: planner.md
+      - Rule-Based Policy: policy.md
+      - Request DQN Policy: dqn_policy.md
+      - Rendering & Videos: rendering.md
+  - Experiments:
+      - Experiments Overview: experiments.md
+      - "Exp 1: Baseline Loop": experiment_1.md
+      - "Exp 2: More Data & Previews": experiment_2.md
+      - "Exp 3: Fixed Spatial Slots": experiment_3.md
+      - "Exp 4: Safety Guards": experiment_4.md
+      - "Exp 5: Twin Cut-In Tests": experiment_5.md
+      - "Exp 6: Selective Requests": experiment_6.md
+      - "Exp 7: Oracle Teacher": experiment_7.md
+      - "Exp 8: Double-DQN Fine-Tuning": experiment_8.md
+  - Data & Benchmarks:
+      - Training Runbook: training.md
+      - Intent Scenarios: intent_scenarios.md
+      - Merge Scenario (Phase 1): merge_scenario.md
+      - Dataset Dashboard: dataset_dashboard.html
+      - Intent-Aware Collection: intent_aware_data_collection.html

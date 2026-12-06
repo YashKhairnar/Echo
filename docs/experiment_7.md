@@ -1,6 +1,6 @@
 # Experiment 7: Learning from a Simulator Teacher
 
-**Where we came from:** In [Experiment 6](experiment_6.html), penalizing useless questions cut messages in half, **but** trial-and-error RL still missed dangerous cut-ins and asked too often on safe highways.  
+**Where we came from:** In [Experiment 6](experiment_6.md), penalizing useless questions cut messages in half, **but** trial-and-error RL still missed dangerous cut-ins and asked too often on safe highways.  
 **In Experiment 7**, we built a **simulator teacher** (`request_oracle.py`) that peeks into the real future to show `DQN7` exactly when asking prevents a crash—cutting cut-in collisions by **40%**.
 
 - **Request Policy Checkpoint:** `checkpoints/experiment_7/best.pt`
@@ -104,16 +104,16 @@ On normal highways, `DQN7` cut questions by **71%** vs. `DQN6` (`16.88 → 4.88`
 ### 1. Normal Highway Driving (Seed 120)
 Completing all 100 steps on seed **120** with 0 crashes (`90.661` driving reward, `69` questions):
 
-![Experiment 7 Ordinary Driving](images/dqn_experiment_7_policy.mp4)
+<video controls preload="metadata" style="max-width:100%; border-radius:8px;"><source src="images/dqn_experiment_7_policy.mp4" type="video/mp4">Experiment 7 Ordinary Driving</video>
 
 ### 2. Cut-In Comparisons
 When a neighbor suddenly swerves into our lane, silent policies accelerate and crash, while `DQN7` asks early, sees the intent, and brakes safely:
 
 | Scenario | Blind (Ask Nobody) | Learned Policy (Experiment 7) |
 | :--- | :--- | :--- |
-| **Seed 1300051** | ![DQN6 asks nobody, crash at step 2](images/dqn_experiment_6_intent_1300051_merge.mp4) (DQN6, which asks nobody here) | ![Safe Braking](images/dqn_experiment_7_intent_1300051_merge_dqn.mp4) |
-| **Seed 1300005** | ![Blind Crash](images/dqn_experiment_7_intent_1300005_merge_none.mp4) | ![Safe Braking](images/dqn_experiment_7_intent_1300005_merge_dqn.mp4) |
-| **Seed 1300061** | ![Blind Crash](images/dqn_experiment_7_intent_1300061_merge_none.mp4) | ![Safe Braking](images/dqn_experiment_7_intent_1300061_merge_dqn.mp4) |
+| **Seed 1300051** | <video controls preload="metadata" style="max-width:100%; border-radius:8px;"><source src="images/dqn_experiment_6_intent_1300051_merge.mp4" type="video/mp4">DQN6 asks nobody, crash at step 2</video> (DQN6, which asks nobody here) | <video controls preload="metadata" style="max-width:100%; border-radius:8px;"><source src="images/dqn_experiment_7_intent_1300051_merge_dqn.mp4" type="video/mp4">Safe Braking</video> |
+| **Seed 1300005** | <video controls preload="metadata" style="max-width:100%; border-radius:8px;"><source src="images/dqn_experiment_7_intent_1300005_merge_none.mp4" type="video/mp4">Blind Crash</video> | <video controls preload="metadata" style="max-width:100%; border-radius:8px;"><source src="images/dqn_experiment_7_intent_1300005_merge_dqn.mp4" type="video/mp4">Safe Braking</video> |
+| **Seed 1300061** | <video controls preload="metadata" style="max-width:100%; border-radius:8px;"><source src="images/dqn_experiment_7_intent_1300061_merge_none.mp4" type="video/mp4">Blind Crash</video> | <video controls preload="metadata" style="max-width:100%; border-radius:8px;"><source src="images/dqn_experiment_7_intent_1300061_merge_dqn.mp4" type="video/mp4">Safe Braking</video> |
 
 ---
 
@@ -123,7 +123,7 @@ When a neighbor suddenly swerves into our lane, silent policies accelerate and c
 2. **First learned policy to beat silence in cut-in net score:** Even after paying `0.05` per question, `DQN7` scored **`2.631`** vs. `2.616` for staying silent.
 3. **Asking the *right* neighbor matters:** Matching the exact same timing with a random neighbor crashed 5× as often (`10` vs. `2`).
 
-**Next:** In [Experiment 8](experiment_8.html), we tested whether letting `DQN7` practice live with Double-DQN could improve it even more.
+**Next:** In [Experiment 8](experiment_8.md), we tested whether letting `DQN7` practice live with Double-DQN could improve it even more.
 
 ---
 

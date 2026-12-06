@@ -2,8 +2,8 @@
 
 This rule-based policy in `scripts/policy/intent_aware_policy.py` chooses ego
 actions during informed dataset collection. In learned-policy evaluation and
-rendering, the [Request DQN](dqn_policy.html) chooses requests and the
-[MLPx planner](planner.html) chooses driving actions.
+rendering, the [Request DQN](dqn_policy.md) chooses requests and the
+[MLPx planner](planner.md) chooses driving actions.
 
 ## Inputs
 

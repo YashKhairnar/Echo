@@ -2,7 +2,7 @@
 
 The **Cooperative Merge** is the foundational scenario that established the core research question in Echo: **Can an autonomous vehicle learn when and whom to ask for hidden driver intent?**
 
-This page summarizes the Phase 1 exploratory scenario. For modern multi-lane highway experiments, see the [Experiments Hub](experiments.html).
+This page summarizes the Phase 1 exploratory scenario. For modern multi-lane highway experiments, see the [Experiments Hub](experiments.md).
 
 ---
 

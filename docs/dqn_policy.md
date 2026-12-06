@@ -159,7 +159,7 @@ The policy implementations are kept separate under `src/cooperative_driving/poli
 ### Related results
 
 For the latest selective-request training curves and evaluation, see
-[Experiment 6](experiment_6.html). Earlier learned-policy baselines are in
-[Experiment 5](experiment_5.html) and [Experiment 3](experiment_3.html). The
+[Experiment 6](experiment_6.md). Earlier learned-policy baselines are in
+[Experiment 5](experiment_5.md) and [Experiment 3](experiment_3.md). The
 Double-DQN feasibility run and its controlled Experiment 6 comparison are in
-[Experiment 8](experiment_8.html).
+[Experiment 8](experiment_8.md).

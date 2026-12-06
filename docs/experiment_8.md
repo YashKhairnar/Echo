@@ -1,6 +1,6 @@
 # Experiment 8: Testing Extra Live Practice (Double-DQN)
 
-**Where we came from:** In [Experiment 7](experiment_7.html), copying a simulator teacher produced our best policy (`DQN7`), cutting cut-in crashes by 40%.  
+**Where we came from:** In [Experiment 7](experiment_7.md), copying a simulator teacher produced our best policy (`DQN7`), cutting cut-in crashes by 40%.  
 **In Experiment 8**, we took `DQN7` and let it practice live for 1,000 more episodes using **Double-DQN** to see if extra online training could improve it even further.
 
 - **Request Policy Checkpoint:** `checkpoints/experiment_8/RequestDQN/best.pt`
@@ -70,7 +70,7 @@ Training stayed steady and prediction error dropped by more than half.
 ### Driving Video (Seed 120)
 Driving all 100 steps on highway seed **120** with **0 crashes** (`90.836` driving reward, `82` questions):
 
-![Experiment 8 DDQN policy — seed 120](images/dqn_experiment_8_policy.mp4)
+<video controls preload="metadata" style="max-width:100%; border-radius:8px;"><source src="images/dqn_experiment_8_policy.mp4" type="video/mp4">Experiment 8 DDQN policy — seed 120</video>
 
 ---
 
@@ -78,7 +78,7 @@ Driving all 100 steps on highway seed **120** with **0 crashes** (`90.836` drivi
 
 1. **Double-DQN training was stable:** Error dropped smoothly and normal highway driving stayed 100% crash-free (`0 / 100`).
 2. **Safety matched Exp. 7, but it asked too much:** `Double-DQN` cut crashes well below `DQN6` (`24 → 17`), nearly tying `DQN7` (`16`), **but** it drifted back to asking more than twice as often (`1.72` vs. `0.75` in cut-ins; `19.26` vs. `5.35` on normal roads).
-3. **Experiment 7 stays our best model:** Because extra questions cost points, [Experiment 7](experiment_7.html) remains the highest-scoring, best-balanced policy overall.
+3. **Experiment 7 stays our best model:** Because extra questions cost points, [Experiment 7](experiment_7.md) remains the highest-scoring, best-balanced policy overall.
 
 ---
 

@@ -1,6 +1,6 @@
 # Experiment 4: Finding & Fixing the Crashes
 
-**Where we came from:** In [Experiment 3](experiment_3.html), even with fixed spatial slots and good prediction accuracy, the car still crashed ~88% of the time.  
+**Where we came from:** In [Experiment 3](experiment_3.md), even with fixed spatial slots and good prediction accuracy, the car still crashed ~88% of the time.  
 **In Experiment 4**, we replayed those crashes to find the root causes and added simple **safety rules** that dropped highway crashes from **97% to 0%**.
 
 - **World Model Checkpoint:** `checkpoints/experiment_4/MLPx/best.pt`
@@ -68,7 +68,7 @@ Comparing `DQN3`, `Ask Nobody`, `Random`, and `Ask Everyone` across 100 safe tri
 ### Driving Video (Seed 120)
 Driving all 100 steps on highway seed **120** with **0 crashes**:
 
-![Experiment 4 Guarded Policy Video](images/dqn_experiment_4_guarded_policy.mp4)
+<video controls preload="metadata" style="max-width:100%; border-radius:8px;"><source src="images/dqn_experiment_4_guarded_policy.mp4" type="video/mp4">Experiment 4 Guarded Policy Video</video>
 
 ---
 
@@ -78,4 +78,4 @@ Driving all 100 steps on highway seed **120** with **0 crashes**:
 2. **Normal highways don't require questions:** With safety rules on, `Ask Nobody` scored `37.00` with `0` crashes. `DQN3` asked 16.1 times per trip for almost no gain (`+0.05` driving reward) and lost points to message fees.
 3. **We needed a harder test:** To prove when communication truly helps, we needed scenes where another car hides a dangerous move until the last second.
 
-**Next:** In [Experiment 5](experiment_5.html), we built "twin" cut-in tests and gave the world model the car's own target speed and lane.
+**Next:** In [Experiment 5](experiment_5.md), we built "twin" cut-in tests and gave the world model the car's own target speed and lane.

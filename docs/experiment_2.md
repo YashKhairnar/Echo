@@ -1,6 +1,6 @@
 # Experiment 2: More Data & Intent Previews
 
-**Where we came from:** In [Experiment 1](experiment_1.html), the loop worked, but the car crashed 92% of the time and didn't have rich intent messages.  
+**Where we came from:** In [Experiment 1](experiment_1.md), the loop worked, but the car crashed 92% of the time and didn't have rich intent messages.  
 **In Experiment 2**, we collected over **80,000 driving examples** (more than 3× larger) and let nearby cars share a preview of their next planned move when asked.
 
 - **World Model Checkpoint:** `checkpoints/experiment_2/MLPx/best.pt`
@@ -59,7 +59,7 @@ Training loss stabilized and average return reached `13.82`, though crashes rema
 
 On highway seed **120**, our car actively asks neighbors for previews, **but** still crashes after 10 steps because nothing stops it from accelerating too fast:
 
-![Experiment 2 Policy Video — seed 120](images/dqn_experiment_2_policy.mp4)
+<video controls preload="metadata" style="max-width:100%; border-radius:8px;"><source src="images/dqn_experiment_2_policy.mp4" type="video/mp4">Experiment 2 Policy Video — seed 120</video>
 
 ---
 
@@ -69,4 +69,4 @@ On highway seed **120**, our car actively asks neighbors for previews, **but** s
 2. **Better predictions don't automatically mean safer driving:** Even with lower prediction error, the car still crashed ~94% of the time.
 3. **Messages were still out of order:** Neighbor replies were still indexed by variable car IDs instead of fixed positions around our car.
 
-**Next:** In [Experiment 3](experiment_3.html), we locked messages into 8 fixed spots around the car so the world model always knew *where* a message came from.
+**Next:** In [Experiment 3](experiment_3.md), we locked messages into 8 fixed spots around the car so the world model always knew *where* a message came from.

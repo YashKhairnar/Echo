@@ -110,4 +110,4 @@ next_obs, reward, done, truncated, info = env.step(safe_action)
 
 To see how the safety guards reduced crashes from 97% to 0% across 100
 validation seeds, and to read the root-cause analysis of raw neural planning,
-see [Experiment 4: Safety Guards](experiment_4.html).
+see [Experiment 4: Safety Guards](experiment_4.md).

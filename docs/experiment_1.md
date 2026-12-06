@@ -58,7 +58,7 @@ Scores improved late in training, though crashes remained common:
 
 On highway seed **120**, our car asks nearby vehicles for help, **but** crashes after 6 steps because it has no speed limit or braking rules yet:
 
-![Experiment 1 Policy Video](images/dqn_experiment_1_policy.mp4)
+<video controls preload="metadata" style="max-width:100%; border-radius:8px;"><source src="images/dqn_experiment_1_policy.mp4" type="video/mp4">Experiment 1 Policy Video</video>
 
 ---
 
@@ -69,4 +69,4 @@ On highway seed **120**, our car asks nearby vehicles for help, **but** crashes 
 3. **Why it still crashed (>90%):** The planner had no speed cap or safety rules, so it kept accelerating into slower cars ahead.
 4. **A subtle bug in messages:** Messages were listed in whatever order cars appeared, rather than fixed spots around our car.
 
-**Next:** In [Experiment 2](experiment_2.html), we collected 3× more data and let nearby cars share previews of their next planned move.
+**Next:** In [Experiment 2](experiment_2.md), we collected 3× more data and let nearby cars share previews of their next planned move.

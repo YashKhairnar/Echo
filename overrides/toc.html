@@ -1,0 +1,50 @@
+<div class="navbar-expand-md bs-sidebar hidden-print affix" role="complementary">
+    <div class="navbar-header">
+        <button type="button" class="navbar-toggler collapsed" data-bs-toggle="collapse" data-bs-target="#toc-collapse" title="Navigation">
+            <span class="fa fa-angle-down"></span>
+        </button>
+    </div>
+
+    <div id="toc-collapse" class="navbar-collapse collapse card bg-body-tertiary p-2" style="max-height: calc(100vh - 96px); overflow-y: auto;">
+        <ul class="nav flex-column w-100">
+        {%- for nav_item in nav %}
+            {%- if nav_item.children %}
+            <li class="nav-item mt-2">
+                <div class="px-2 py-1 text-uppercase fw-bold text-muted" style="font-size: 0.72rem; letter-spacing: 0.06em;">
+                    {{ nav_item.title }}
+                </div>
+                <ul class="nav flex-column ps-2">
+                {%- for child in nav_item.children %}
+                    <li class="nav-item">
+                        <a href="{{ child.url|url }}" class="nav-link py-1 px-2 rounded{% if child.active %} active fw-semibold bg-primary text-white{% endif %}" style="font-size: 0.88rem;">
+                            {{ child.title }}
+                        </a>
+                    </li>
+                {%- endfor %}
+                </ul>
+            </li>
+            {%- else %}
+            <li class="nav-item">
+                <a href="{{ nav_item.url|url }}" class="nav-link py-1 px-2 rounded{% if nav_item.active %} active fw-semibold bg-primary text-white{% endif %}" style="font-size: 0.9rem;">
+                    {{ nav_item.title }}
+                </a>
+            </li>
+            {%- endif %}
+        {%- endfor %}
+        </ul>
+
+        {%- if page.toc %}
+        <hr class="my-2 w-100">
+        <div class="px-2 py-1 text-uppercase fw-bold text-muted w-100" style="font-size: 0.72rem; letter-spacing: 0.06em;">
+            On This Page
+        </div>
+        <ul class="nav flex-column w-100 ps-1">
+        {%- for item in page.toc %}
+            <li class="nav-item">
+                <a href="{{ item.url }}" class="nav-link py-1 px-2" style="font-size: 0.82rem;">{{ item.title }}</a>
+            </li>
+        {%- endfor %}
+        </ul>
+        {%- endif %}
+    </div>
+</div>

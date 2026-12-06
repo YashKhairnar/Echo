@@ -1,6 +1,6 @@
 # Experiment 3: Locking Messages into Fixed Road Positions
 
-**Where we came from:** In [Experiment 2](experiment_2.html), messages shifted around depending on car IDs, making it hard for the world model to match a message to a car on the road.  
+**Where we came from:** In [Experiment 2](experiment_2.md), messages shifted around depending on car IDs, making it hard for the world model to match a message to a car on the road.  
 **In Experiment 3**, we organized all neighbor messages into **8 fixed spots** around our car and prevented the policy from asking empty road space.
 
 - **World Model Checkpoint:** `checkpoints/experiment_3/MLPx/best.pt`
@@ -71,7 +71,7 @@ Reward and training loss over 1,000 episodes:
 
 On highway seed **120**, the car uses the new spatial slots properly, **but** still crashes after 6 steps because it has no safety guardrails yet:
 
-![Experiment 3 Policy Video](images/dqn_experiment_3_policy.mp4)
+<video controls preload="metadata" style="max-width:100%; border-radius:8px;"><source src="images/dqn_experiment_3_policy.mp4" type="video/mp4">Experiment 3 Policy Video</video>
 
 ---
 
@@ -80,4 +80,4 @@ On highway seed **120**, the car uses the new spatial slots properly, **but** st
 1. **Fixed spots work:** Organizing messages by road position gave us a clean, reliable baseline (`WM3` and `DQN3`) used across later experiments.
 2. **Normal highways don't need messages (yet):** With an 88% crash rate for `DQN3` vs. 88.5% for `Ask Nobody`, something fundamental was still causing the car to crash regardless of communication.
 
-**Next:** In [Experiment 4](experiment_4.html), we replayed the crashes step by step to find out *why* the car kept crashing and fixed it.
+**Next:** In [Experiment 4](experiment_4.md), we replayed the crashes step by step to find out *why* the car kept crashing and fixed it.

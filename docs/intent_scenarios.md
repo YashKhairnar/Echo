@@ -77,7 +77,7 @@ from 20 to 18 across one 200-trial set but requested too frequently. Experiment
 6 added a training-only penalty for requests that do not change the planner's
 move. On identical fresh seeds, DQN6 improved over DQN5: requests 1.88→1.04,
 return 2.563→2.597, and crashes 10→9. Asking nobody still had the highest
-cost-adjusted return. See the [Experiment 6 report](experiment_6.html).
+cost-adjusted return. See the [Experiment 6 report](experiment_6.md).
 
 ---
 

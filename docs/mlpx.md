@@ -113,4 +113,4 @@ predicted_next_state, predicted_reward = model.predict_step(
 
 For training loss curves, held-out validation benchmarks, and the
 architectural evolution from WM1 to WM5, see the
-[Experiments Overview](experiments.html).
+[Experiments Overview](experiments.md).

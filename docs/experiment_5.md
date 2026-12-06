@@ -1,6 +1,6 @@
 # Experiment 5: Twin Cut-In Tests & a Smarter World Model
 
-**Where we came from:** In [Experiment 4](experiment_4.html), safety rules stopped normal highway crashes (`97% → 0%`), which meant normal traffic no longer needed messages. We also found the world model was missing the car's own target speed and lane.  
+**Where we came from:** In [Experiment 4](experiment_4.md), safety rules stopped normal highway crashes (`97% → 0%`), which meant normal traffic no longer needed messages. We also found the world model was missing the car's own target speed and lane.  
 **In Experiment 5**, we built **"twin" cut-in tests** where communication genuinely saves the car from crashing, upgraded the world model (`WM5`), and trained `DQN5` across mixed traffic.
 
 - **World Model Checkpoints:** `checkpoints/experiment_5/MLPx/best.pt` & `intent_stage_best.pt`
@@ -85,7 +85,7 @@ When we trained `DQN5` to decide on its own when to ask (using frozen `intent_st
 ### Driving Video (Seed 120)
 Driving all 100 steps on highway seed **120** with live intent previews and safety rules active:
 
-![Experiment 5 Policy Video](images/dqn_experiment_5_policy.mp4)
+<video controls preload="metadata" style="max-width:100%; border-radius:8px;"><source src="images/dqn_experiment_5_policy.mp4" type="video/mp4">Experiment 5 Policy Video</video>
 
 ---
 
@@ -95,4 +95,4 @@ Driving all 100 steps on highway seed **120** with live intent previews and safe
 2. **Only ~16% of scenes actually need a question:** The simulator oracle showed that asking in the critical 16% of scenes beats staying silent (`2.71` vs. `2.62`).
 3. **`DQN5` asked way too often:** Asking `33.3` times on normal highways wasted too many points on message fees.
 
-**Next:** In [Experiment 6](experiment_6.html), we added a training penalty to stop `DQN` from asking pointless questions.
+**Next:** In [Experiment 6](experiment_6.md), we added a training penalty to stop `DQN` from asking pointless questions.

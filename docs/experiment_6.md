@@ -1,6 +1,6 @@
 # Experiment 6: Penalizing Unnecessary Questions
 
-**Where we came from:** In [Experiment 5](experiment_5.html), `DQN5` proved it could prevent a few cut-in crashes, **but** it asked `33.3` times per highway trip—wasting points on questions that didn't change anything.  
+**Where we came from:** In [Experiment 5](experiment_5.md), `DQN5` proved it could prevent a few cut-in crashes, **but** it asked `33.3` times per highway trip—wasting points on questions that didn't change anything.  
 **In Experiment 6**, we penalized useless questions during training and added a smoother lane-change controller.
 
 - **Request Policy Checkpoint:** `checkpoints/experiment_6/RequestDQN/best.pt`
@@ -79,7 +79,7 @@ Can we teach the request policy to stay quiet unless a neighbor's answer actuall
 ### Driving Video (Seed 120)
 Driving all 100 steps on highway seed **120** with the smooth controller (`90.661` driving reward, `52` questions, `0` crashes):
 
-![Experiment 6 DQN policy video](images/dqn_experiment_6_policy.mp4)
+<video controls preload="metadata" style="max-width:100%; border-radius:8px;"><source src="images/dqn_experiment_6_policy.mp4" type="video/mp4">Experiment 6 DQN policy video</video>
 
 ---
 
@@ -89,4 +89,4 @@ Driving all 100 steps on highway seed **120** with the smooth controller (`90.66
 2. **40% more clean lane changes:** The smooth controller increased completed lane changes from `171` to `240` with zero crashes.
 3. **Still asked too much on safe roads:** Because `DQN6` still asked ~17 times on safe highways, `Ask Nobody` still scored higher overall. Trial-and-error RL alone wasn't learning *when* to stay silent.
 
-**Next:** In [Experiment 7](experiment_7.html), we replaced trial-and-error guessing with a simulator teacher that shows `DQN` exactly when a question pays off.
+**Next:** In [Experiment 7](experiment_7.md), we replaced trial-and-error guessing with a simulator teacher that shows `DQN` exactly when a question pays off.

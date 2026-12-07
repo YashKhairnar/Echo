@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Echo · Project Presentation</title>
+  <style>
+    :root {
+      --canvas: #fafafb;
+      --ink: #111827;
+      --muted: #64748b;
+      --rule: #e2e8f0;
+      --cobalt: #1d4ed8;
+      --green: #15803d;
+      --red: #b91c1c;
+      --obsidian: #141416;
+      --amber: #f59e0b;
+      --obsidian-rule: #27272a;
+      --obsidian-muted: #a1a1aa;
+      --tint-blue: #eff6ff;
+      --tint-green: #ecfdf5;
+      --tint-gray: #f1f5f9;
+      --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", sans-serif;
+      --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #09090b;
+      font-family: var(--sans);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .deck {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .slide {
+      display: none;
+      width: 100vw;
+      height: 100vh;
+      background: var(--canvas);
+      padding: max(36px, 3.6%) max(48px, 5%) max(40px, 4.4%);
+      position: relative;
+      flex-direction: column;
+      justify-content: flex-start;
+      overflow: hidden;
+    }
+
+    .slide.active { display: flex; }
+    .slide.dark { background: var(--obsidian); color: #ffffff; }
+
+    .kicker {
+      font-size: clamp(11px, 1.2vw, 15px);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cobalt);
+      margin: 0 0 6px;
+    }
+    .slide.dark .kicker { color: var(--amber); }
+
+    h1 {
+      font-size: clamp(30px, 4.1vw, 54px);
+      line-height: 1.12;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.02em;
+    }
+
+    h2 {
+      font-size: clamp(22px, 2.55vw, 35px);
+      line-height: 1.18;
+      font-weight: 700;
+      margin: 0 0 14px;
+      letter-spacing: -0.015em;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    h3 {
+      font-size: clamp(16px, 1.6vw, 21px);
+      font-weight: 700;
+      margin: 0 0 8px;
+    }
+
+    p { margin: 0 0 10px; line-height: 1.45; font-size: clamp(14px, 1.4vw, 18px); }
+    .muted { color: var(--muted); }
+    .slide.dark .muted { color: var(--obsidian-muted); }
+    .mono { font-family: var(--mono); }
+    .cobalt { color: var(--cobalt); }
+    .green { color: var(--green); }
+    .red { color: var(--red); }
+
+    .rule-top { border-top: 1px solid var(--rule); padding-top: 14px; }
+    .slide.dark .rule-top { border-top-color: var(--obsidian-rule); }
+
+    .cols-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4%;
+      flex: 1;
+      min-height: 0;
+      align-items: stretch;
+      margin-top: 8px;
+    }
+    .cols-2 > div {
+      min-height: 0;
+      max-height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .cols-2.split-left { grid-template-columns: 0.92fr 1.08fr; }
+    .cols-2.split-right { grid-template-columns: 1.08fr 0.92fr; }
+
+    .divider-left {
+      border-left: 1px solid var(--rule);
+      padding-left: 5%;
+    }
+
+    /* Clean booktabs-style tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: clamp(12.5px, 1.2vw, 16px);
+    }
+    th {
+      text-align: left;
+      font-weight: 700;
+      padding: 8px 10px;
+      border-top: 1.5px solid var(--ink);
+      border-bottom: 1.5px solid var(--ink);
+      font-size: clamp(12px, 1.15vw, 15px);
+    }
+    td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--rule);
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: 1.5px solid var(--ink); }
+    tr.hl td { background: var(--tint-green); font-weight: 600; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+    /* Pipeline flow */
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+      margin: 12px 0 20px;
+    }
+    .stage {
+      background: #ffffff;
+      border: 1px solid var(--rule);
+      padding: 12px 13px;
+      position: relative;
+    }
+    .stage.focus {
+      background: var(--tint-blue);
+      border-color: var(--cobalt);
+    }
+    .stage-title { font-weight: 700; font-size: clamp(14px, 1.3vw, 17px); margin-bottom: 4px; }
+    .stage-sub { font-size: clamp(12px, 1.1vw, 15px); color: var(--muted); line-height: 1.35; }
+
+    /* Spatial slot grid */
+    .slot-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      margin-top: 10px;
+      font-size: clamp(12px, 1.15vw, 15px);
+      text-align: center;
+    }
+    .slot {
+      background: var(--tint-gray);
+      border: 1px solid #cbd5e1;
+      padding: 10px 10px;
+    }
+    .slot.ego { background: var(--ink); color: #ffffff; font-weight: 700; border-color: var(--ink); }
+    .slot.none { background: var(--tint-green); font-weight: 700; border-color: #86efac; grid-column: 2; }
+
+    /* Big stats */
+    .hero-stat {
+      font-size: clamp(42px, 5.2vw, 72px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      margin: 8px 0 10px;
+    }
+    .kpi-row {
+      display: grid;
+      grid-template-columns: 135px 1fr;
+      gap: 14px;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--rule);
+    }
+    .kpi-row:last-child { border-bottom: none; }
+    .kpi-val { font-size: clamp(28px, 3.1vw, 42px); font-weight: 800; letter-spacing: -0.02em; }
+
+    .item-block { padding: 10px 8px; border-bottom: 1px solid var(--rule); }
+    .item-block:last-child { border-bottom: none; }
+
+    .world-box {
+      background: #ffffff;
+      border: 1px solid var(--rule);
+      padding: 12px 14px;
+      margin: 10px 0;
+    }
+    .world-box.danger { border-color: var(--red); }
+
+    ul.clean {
+      margin: 6px 0 0;
+      padding-left: 18px;
+      font-size: clamp(13px, 1.3vw, 17px);
+      line-height: 1.48;
+    }
+    ul.clean li { margin-bottom: 7px; }
+
+    img.chart {
+      max-width: 100%;
+      width: auto;
+      max-height: 70vh;
+      margin: 0 auto;
+      object-fit: contain;
+      display: block;
+    }
+
+    video.demo {
+      width: 100%;
+      border-radius: 6px;
+      border: 1px solid var(--rule);
+      background: #000;
+      display: block;
+    }
+
+    /* Slide number & controls */
+    .slide-num {
+      position: absolute;
+      right: 5.8%;
+      bottom: 3.4%;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .slide.dark .slide-num { color: var(--obsidian-muted); }
+
+    .controls {
+      position: fixed;
+      left: 18px;
+      bottom: 16px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: rgba(20, 20, 22, 0.78);
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-family: var(--mono);
+      backdrop-filter: blur(8px);
+      z-index: 20;
+    }
+    .controls button {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      border-radius: 999px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .controls button:hover { background: rgba(255, 255, 255, 0.14); }
+
+    @media print {
+      body { overflow: visible; background: #fff; }
+      .deck { display: block; height: auto; }
+      .slide { display: flex !important; width: 100%; height: 100vh; box-shadow: none; page-break-after: always; }
+      .controls { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="deck" id="deck">
+
+  <!-- SLIDE 1: Cover -->
+  <section class="slide dark active" style="justify-content: center;">
+    <p class="kicker">Cooperative Autonomous Driving</p>
+    <h1>Echo: Learning When to Ask<br>for Hidden Driving Intent</h1>
+    <p class="muted" style="max-width: 72%; margin-top: 18px; font-size: clamp(14px, 1.5vw, 19px);">
+      An autonomous highway vehicle learns when to pay for neighbor intent messages, which vehicle to query, and how to plan safe maneuvers with a learned world model.
+    </p>
+    <div class="rule-top" style="margin-top: 38px; max-width: 82%;">
+      <p style="font-weight: 700; margin-bottom: 4px;">Yash Khairnar &middot; Kushagra Bainsla</p>
+      <p class="mono muted" style="font-size: 15px;">github.com/YashKhairnar/Echo &nbsp;&middot;&nbsp; yashkhairnar.github.io/Echo</p>
+    </div>
+    <div class="slide-num">01</div>
+  </section>
+
+  <!-- SLIDE 2: Environment & Setup -->
+  <section class="slide">
+    <p class="kicker">01 &middot; Environment &amp; Setup</p>
+    <h2>Simulation setup, actions &amp; state</h2>
+    <div class="cols-2 split-right" style="align-items: stretch; flex: 1;">
+      <div style="display: flex; flex-direction: column; justify-content: space-between;">
+        <h3>Simulation Setup (<span class="mono">CustomEnv</span>)</h3>
+        <table style="flex: 1;">
+          <thead><tr><th>Component</th><th>Configuration</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Road &amp; Horizon</strong></td><td><strong class="cobalt">4-lane highway</strong> &middot; <strong class="cobalt">40 steps</strong> (1 Hz)</td></tr>
+            <tr><td><strong>Traffic Mix</strong></td><td><strong class="cobalt">1 ego</strong> + <strong class="cobalt">10 neighbors</strong> (5 Aggressive, 5 Defensive)</td></tr>
+            <tr><td><strong>Env Extensions</strong></td><td>Persistent <strong class="cobalt mono">vehicle_id</strong>, <strong class="cobalt mono">behavior_type</strong> &amp; <strong class="cobalt mono">preview_next_action()</strong></td></tr>
+            <tr><td><strong>Kinematic State</strong></td><td><strong class="cobalt">57 values</strong> (11&times;5 <span class="mono">presence, x, y, vx, vy</span> + ego target speed/lane)</td></tr>
+            <tr><td><strong>Action Spaces</strong></td><td><strong>Driving (5):</strong> <strong class="cobalt mono">LANE_LEFT, IDLE, LANE_RIGHT, FASTER, SLOWER</strong><br><strong>Request (9):</strong> <strong class="cobalt">Ask Slot 0–7</strong> or <strong class="cobalt">Ask Nobody (8)</strong></td></tr>
+            <tr><td><strong>Range &amp; Cost</strong></td><td><strong class="cobalt">60 m</strong> visibility &middot; <strong class="cobalt">0.05</strong> penalty/query &middot; [20, 30] m/s reward</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="divider-left" style="display: flex; flex-direction: column; justify-content: center; gap: 22px; padding: 12px 16px 12px 24px;">
+        <div>
+          <img src="https://highway-env.farama.org/_images/highway.gif" alt="HighwayEnv 4-lane highway simulation" style="width: 100%; max-height: calc(min(100vh, calc(100vw * 9 / 16)) * 0.36); object-fit: contain; border-radius: 8px; border: 1px solid var(--rule); display: block;">
+          <div style="display: flex; justify-content: center; gap: 18px; margin-top: 10px; font-size: 14px; font-weight: 600;">
+            <span style="display: inline-flex; align-items: center; gap: 6px;"><span style="width: 12px; height: 12px; border-radius: 3px; background: #22c55e; display: inline-block;"></span>Ego</span>
+            <span style="display: inline-flex; align-items: center; gap: 6px;"><span style="width: 12px; height: 12px; border-radius: 3px; background: #f97316; display: inline-block;"></span>Aggressive</span>
+            <span style="display: inline-flex; align-items: center; gap: 6px;"><span style="width: 12px; height: 12px; border-radius: 3px; background: #3b82f6; display: inline-block;"></span>Defensive</span>
+          </div>
+        </div>
+        <div class="rule-top" style="padding-top: 12px;">
+          <p style="font-weight: 700; font-size: 14.5px; margin-bottom: 8px;">Request Slots (0&ndash;8, within 60 m)</p>
+          <div class="slot-grid" style="margin-top: 0; font-size: 13px;">
+            <div class="slot" style="padding: 8px 10px;">0: Left-Front</div>
+            <div class="slot" style="padding: 8px 10px;">3: Same-Front</div>
+            <div class="slot" style="padding: 8px 10px;">5: Right-Front</div>
+            <div class="slot" style="padding: 8px 10px;">1: Left-Beside</div>
+            <div class="slot ego" style="padding: 8px 10px;">EGO CAR</div>
+            <div class="slot" style="padding: 8px 10px;">6: Right-Beside</div>
+            <div class="slot" style="padding: 8px 10px;">2: Left-Rear</div>
+            <div class="slot" style="padding: 8px 10px;">4: Same-Rear</div>
+            <div class="slot" style="padding: 8px 10px;">7: Right-Rear</div>
+            <div class="slot none" style="padding: 8px 10px;">8: Ask Nobody</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num">02</div>
+  </section>
+
+  <!-- SLIDE 3: Architecture -->
+  <section class="slide">
+    <p class="kicker">02 &middot; Architecture</p>
+    <h2>Closed-loop pipeline</h2>
+    <svg viewBox="0 0 1120 190" style="width: 100%; height: auto; max-height: 28vh; display: block; margin: 4px 0 8px;" aria-label="Echo Closed-Loop Architecture Diagram">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+        </marker>
+        <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
+        </marker>
+        <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803d"/>
+        </marker>
+      </defs>
+
+      <!-- Top optional intent query arc -->
+      <path d="M 382 48 C 382 12, 650 12, 650 46" fill="none" stroke="#1d4ed8" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arr-blue)"/>
+      <rect x="454" y="4" width="124" height="22" rx="11" fill="#eff6ff" stroke="#93c5fd" stroke-width="1"/>
+      <text x="516" y="19" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">Message</text>
+
+      <!-- Stage 1: Observe -->
+      <rect x="10" y="50" width="215" height="84" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+      <text x="117" y="79" text-anchor="middle" font-size="15.5" font-weight="700" fill="#111827">1. Observe</text>
+      <text x="117" y="100" text-anchor="middle" font-size="12.5" fill="#64748b">57-dim state +</text>
+      <text x="117" y="118" text-anchor="middle" font-size="12.5" fill="#64748b">8 neighbor slots (60 m)</text>
+
+      <line x1="225" y1="92" x2="268" y2="92" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
+
+      <!-- Stage 2: Request DQN -->
+      <rect x="272" y="50" width="220" height="84" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6"/>
+      <text x="382" y="79" text-anchor="middle" font-size="15.5" font-weight="700" fill="#1d4ed8">2. Request DQN</text>
+      <text x="382" y="100" text-anchor="middle" font-size="12.5" fill="#475569">Pick slot 0–7 or</text>
+      <text x="382" y="118" text-anchor="middle" font-size="12.5" fill="#475569">Ask Nobody (8)</text>
+
+      <line x1="492" y1="92" x2="535" y2="92" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
+
+      <!-- Stage 3: 3-Step Planner + MLPx -->
+      <rect x="539" y="50" width="295" height="84" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6"/>
+      <text x="686" y="79" text-anchor="middle" font-size="15.5" font-weight="700" fill="#1d4ed8">3. 3-Step Planner + MLPx</text>
+      <text x="686" y="100" text-anchor="middle" font-size="12.5" fill="#475569">Evaluates 5&sup3; = 125 action sequences</text>
+      <text x="686" y="118" text-anchor="middle" font-size="12.5" fill="#475569">via MLPx (118-in) &rarr; picks best move</text>
+
+      <line x1="834" y1="92" x2="877" y2="92" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
+
+      <!-- Stage 4: Safety Guard -->
+      <rect x="881" y="50" width="229" height="84" rx="6" fill="#ecfdf5" stroke="#15803d" stroke-width="1.6"/>
+      <text x="995" y="79" text-anchor="middle" font-size="15.5" font-weight="700" fill="#15803d">4. Safety Guard</text>
+      <text x="995" y="100" text-anchor="middle" font-size="12.5" fill="#475569">30 m/s cap, braking</text>
+      <text x="995" y="118" text-anchor="middle" font-size="12.5" fill="#475569">&amp; lane-gap &rarr; Step</text>
+
+      <!-- Closed-loop feedback arrow -->
+      <path d="M 995 134 L 995 168 L 117 168 L 117 138" fill="none" stroke="#15803d" stroke-width="1.8" marker-end="url(#arr-green)"/>
+      <rect x="444" y="156" width="224" height="22" rx="11" fill="#ecfdf5" stroke="#86efac" stroke-width="1"/>
+      <text x="556" y="171" text-anchor="middle" font-size="11.5" font-weight="700" fill="#15803d">Execute Safe Move in HighwayEnv (1 Hz)</text>
+    </svg>
+
+    <div class="cols-2 rule-top" style="margin-top: 4px;">
+      <div>
+        <h3>8 Ego-Centric Neighbor Slots (60 m)</h3>
+        <p class="muted" style="font-size: 15px;">Empty slots are masked so the policy never queries empty road.</p>
+        <div class="slot-grid">
+          <div class="slot">0: Left-Front</div>
+          <div class="slot">3: Same-Front</div>
+          <div class="slot">5: Right-Front</div>
+          <div class="slot">1: Left-Beside</div>
+          <div class="slot ego">EGO CAR</div>
+          <div class="slot">6: Right-Beside</div>
+          <div class="slot">2: Left-Rear</div>
+          <div class="slot">4: Same-Rear</div>
+          <div class="slot">7: Right-Rear</div>
+          <div class="slot none">8: Ask Nobody</div>
+        </div>
+      </div>
+      <div class="divider-left">
+        <h3>Deployed Model Specifications</h3>
+        <table>
+          <thead><tr><th>Component</th><th>Layer Sizes</th><th>Output</th></tr></thead>
+          <tbody>
+            <tr><td><strong>WM5 (MLPx)</strong></td><td class="mono">118 &rarr; 256 &rarr; 256 &rarr; 128</td><td>57 state + 1 reward</td></tr>
+            <tr><td><strong>Request Policy</strong></td><td class="mono">45 &rarr; 128 &rarr; 128 &rarr; 9</td><td>9 masked scores</td></tr>
+          </tbody>
+        </table>
+        <p class="muted" style="margin-top: 12px; font-size: 15px;">
+          Queried slots return 7 features: presence, behavior type, target lane, target speed, acceleration, steering, and crash flag.
+        </p>
+      </div>
+    </div>
+    <div style="margin-top: 10px; padding: 10px 14px; background: var(--tint-blue); border-left: 3px solid var(--cobalt); font-size: 14.5px;">
+      <strong>Key Takeaway:</strong> Separating <em>whom to ask</em> (<span class="mono">Request DQN</span>) from <em>how to drive</em> (<span class="mono">3-Step Planner + MLPx</span> + <span class="mono">Safety Guard</span>) lets the car query only when intent changes a 3-step maneuver.
+    </div>
+    <div class="slide-num">03</div>
+  </section>
+
+  <!-- SLIDE 4: Evolution Exp 1-8 -->
+  <section class="slide">
+    <p class="kicker">03 &middot; Progression</p>
+    <h2>Eight experiments: iterative fixes</h2>
+    <table>
+      <thead><tr><th style="width: 11%;">Exp.</th><th style="width: 45%;">What Changed</th><th style="width: 44%;">Key Outcome</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Exp 1</strong></td><td>First closed-loop HighwayEnv + WM1 + DQN1</td><td>Short-horizon predictions worked, but the car still crashed almost every run</td></tr>
+        <tr><td><strong>Exp 2</strong></td><td>Scaled to 80k+ steps + non-mutating intent previews</td><td>More data improved prediction accuracy, yet crashes stayed just as high</td></tr>
+        <tr><td><strong>Exp 3</strong></td><td>Locked messages to 8 fixed spatial slots + masking</td><td>Spatial slots tracked neighbors well, showing crashes came from the unguarded planner</td></tr>
+        <tr><td><strong>Exp 4</strong></td><td>Diagnosed crashes; added 4 deterministic safety rules</td><td>Simple safety rules eliminated routine highway crashes (<strong>97% &rarr; 0%</strong>)</td></tr>
+        <tr><td><strong>Exp 5</strong></td><td>Built twin cut-in scenes + 118-input WM5 (ego controls)</td><td>Sharing neighbor intent halved cut-in crashes, though the agent asked too often</td></tr>
+        <tr><td><strong>Exp 6</strong></td><td>Added 0.10 redundancy penalty + smooth controller</td><td>Penalizing repeat queries halved requests and smoothed lane changes</td></tr>
+        <tr class="hl"><td><strong>Exp 7 &#9733;</strong></td><td>Trained DQN7 via weighted BC from simulator oracle</td><td><span class="green">Learned who to ask: cut ambiguous collisions by 40% with the best overall score</span></td></tr>
+        <tr><td><strong>Exp 8</strong></td><td>Fine-tuned DQN7 live for 1,000 eps with Double-DQN</td><td>Stayed crash-free on highways, but asked twice as often without better safety</td></tr>
+      </tbody>
+    </table>
+    <div style="margin-top: 16px; padding: 10px 14px; background: var(--tint-green); border-left: 3px solid var(--green); font-size: 15px;">
+      <strong>Key Takeaway:</strong> Safety rules (<strong>Exp. 4</strong>) eliminated routine highway crashes (97% &rarr; 0%), while oracle-taught querying (<strong>Exp. 7</strong>) cut ambiguous cut-in collisions by <strong>40%</strong> (124 &rarr; 75) and beat live Double-DQN fine-tuning (<strong>Exp. 8</strong>).
+    </div>
+    <div class="slide-num">04</div>
+  </section>
+
+  <!-- SLIDE 5: Safety Guard (Exp 4) -->
+  <section class="slide">
+    <p class="kicker">04 &middot; Safety Guard (Exp. 4)</p>
+    <h2>Safety guardrails for unguarded crashes</h2>
+    <div class="cols-2 split-left">
+      <div>
+        <div class="hero-stat green">97% &rarr; 0%</div>
+        <p class="muted">Highway collision rate across 100 fresh seeds once all 4 safety rules were enabled.</p>
+        <div class="rule-top" style="margin-top: 14px;">
+          <h3>What Exp. 4 Did &amp; Diagnostic Check</h3>
+          <ul class="clean" style="margin-bottom: 12px;">
+            <li><strong>Exp. 4 setup:</strong> Trained <span class="mono">WM4</span> on 566k action-balanced examples and added a pre-execution safety filter (<span class="mono">safety.py</span>).</li>
+            <li><strong>Crash check:</strong> Replayed <strong>20 crashes step-by-step</strong> to find why an &gt;80%-accurate model still crashed, uncovering 3 bugs:</li>
+          </ul>
+          <ul class="clean" style="padding-left: 14px; border-left: 2px solid var(--line);">
+            <li><strong>Runaway speed:</strong> No cap &rarr; accelerated past 50 m/s.</li>
+            <li><strong>Missing memory:</strong> <span class="mono">WM4</span> lacked ego target speed/lane &mdash; that's why we added them to the WM in Exp. 5.</li>
+            <li><strong>Over-optimism:</strong> Picked <span class="mono">IDLE</span> instead of braking.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="divider-left">
+        <h3>Four Deterministic Guard Rules (<span class="mono">safety.py</span>)</h3>
+        <ul class="clean" style="margin-bottom: 16px;">
+          <li><strong>1. 30 m/s speed cap:</strong> Blocks FASTER once target speed &ge; 30 m/s.</li>
+          <li><strong>2. Road boundaries:</strong> Blocks invalid left/right edge lane turns.</li>
+          <li><strong>3. Front braking guard:</strong> Forces SLOWER using speed-scaled clearance &amp; TTC &lt; 3 s.</li>
+          <li><strong>4. Lane-change guard:</strong> Requires 8 m destination gap &amp; settled maneuver.</li>
+        </ul>
+        <table>
+          <thead><tr><th>Setup (100 Seeds)</th><th class="num">Crashes</th><th class="num">Finished</th><th class="num">Speed</th></tr></thead>
+          <tbody>
+            <tr><td>Raw 3-Step MLPx</td><td class="num">97 / 100</td><td class="num">3%</td><td class="num">32.0 m/s</td></tr>
+            <tr><td>+ Speed Cap &amp; Braking</td><td class="num">6 / 100</td><td class="num">94%</td><td class="num">27.3 m/s</td></tr>
+            <tr class="hl"><td>+ Full Destination Guard</td><td class="num green">0 / 100</td><td class="num">100%</td><td class="num">27.4 m/s</td></tr>
+            <tr><td>Rule-Based Baseline</td><td class="num">0 / 100</td><td class="num">100%</td><td class="num">26.8 m/s</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="slide-num">05</div>
+  </section>
+
+  <!-- SLIDE 6: Method (Exp 5 & 7) -->
+  <section class="slide">
+    <p class="kicker">05 &middot; Method (Exp. 5 &amp; 7)</p>
+    <h2>Twin cut-in worlds &amp; oracle teacher</h2>
+    <div class="cols-2">
+      <div>
+        <h3>1. Matched Twin Cut-In Benchmark (Exp. 5)</h3>
+        <p class="muted" style="font-size: 15px;">Once safety rules fixed routine highways (0% crashes), we needed scenes where <strong>only communication</strong> resolves ambiguity. Both worlds start with <strong>identical public positions &amp; speeds</strong>&mdash;only querying reveals the neighbor's hidden <span class="mono">target_lane</span>:</p>
+        <div class="world-box">
+          <p class="green" style="font-weight: 700; margin-bottom: 3px;">World A: Neighbor Stays in Lane</p>
+          <p class="muted" style="margin: 0; font-size: 14.5px;">Neighbor continues straight; maintaining or increasing speed is safe and optimal.</p>
+        </div>
+        <div class="world-box danger">
+          <p class="red" style="font-weight: 700; margin-bottom: 3px;">World B: Neighbor Cuts In</p>
+          <p class="muted" style="margin: 0; font-size: 14.5px;">Neighbor is about to swerve into ego's lane; blind acceleration crashes unless ego asks early and brakes (<span class="mono">SLOWER</span>).</p>
+        </div>
+        <p style="margin-top: 10px; font-size: 15px;">To fix Exp. 4's missing-memory bug, we added ego target speed &amp; lane to <span class="mono">WM5</span> (118 inputs) + stage-balanced training, cutting controlled WM crashes in half (<strong>12 &rarr; 6</strong>).</p>
+      </div>
+      <div class="divider-left">
+        <h3>2. Simulator Teacher / Oracle (Exp. 7)</h3>
+        <p class="muted" style="font-size: 15px;">Useful queries occur in only <strong>~6% of steps</strong>, so trial-and-error RL drowns in noisy rewards. Instead, an offline teacher peeks 5 steps ahead in a copy of the road:</p>
+        <ul class="clean" style="margin-top: 10px; font-size: 15px;">
+          <li><strong>Step 1 &mdash; Fork the scene:</strong> From the exact same state, simulate <em>Ask Nobody</em> vs. querying each visible neighbor slot (<span class="mono">0&ndash;7</span>).</li>
+          <li><strong>Step 2 &mdash; Score 5-step look-ahead:</strong> Run the planner for 5 steps and compute true driving return minus the <span class="mono">0.05</span> request cost.</li>
+          <li><strong>Step 3 &mdash; Conservative label:</strong> Pick <em>Ask Spot k</em> only if it strictly beats <em>Ask Nobody</em> after the <span class="mono">0.05</span> fee; otherwise label <em>Ask Nobody</em>.</li>
+          <li><strong>Step 4 &mdash; Weighted Behavior Cloning:</strong> Train <span class="mono">DQN7</span> (<span class="mono">45&rarr;128&rarr;128&rarr;9</span>) on ~10k oracle labels, up-weighting rare "ask" steps so it learns <em>when</em> and <em>whom</em> to ask from public state alone.</li>
+        </ul>
+      </div>
+    </div>
+    <div style="margin-top: 12px; padding: 9px 14px; background: var(--tint-green); border-left: 3px solid var(--green); font-size: 14.5px;">
+      <strong>Key Takeaway:</strong> Twin worlds isolate when hidden intent matters, and distilling a 5-step look-ahead oracle teaches <span class="mono">DQN7</span> to ask selectively without needing simulator access at test time.
+    </div>
+    <div class="slide-num">06</div>
+  </section>
+
+
+  <!-- SLIDE 7: Results (Matched Budget, Cost Sensitivity & 2,000-Trial Highlights) -->
+  <section class="slide">
+    <p class="kicker">06 &middot; Results</p>
+    <h2>Selective asking cuts crashes 5&times;</h2>
+    <div class="cols-2" style="grid-template-columns: 1.02fr 0.98fr; gap: 3%; align-items: center;">
+      <div>
+        <table style="font-size: clamp(14px, 1.35vw, 17.5px);">
+          <thead><tr><th>Policy</th><th class="num">Cap</th><th class="num">Req.</th><th class="num">Crashes</th><th class="num">Drive</th><th class="num">Net</th></tr></thead>
+          <tbody>
+            <tr><td>Silent (ask nobody)</td><td class="num">&mdash;</td><td class="num">0.000</td><td class="num">15</td><td class="num">2.622</td><td class="num">2.622</td></tr>
+            <tr><td>All visible (ask all)</td><td class="num">&mdash;</td><td class="num">8.195</td><td class="num">12</td><td class="num">2.559</td><td class="num">2.149</td></tr>
+            <tr><td>Random</td><td class="num">3</td><td class="num">2.965</td><td class="num">7</td><td class="num">2.635</td><td class="num">2.486</td></tr>
+            <tr class="hl"><td>DQN7</td><td class="num">3</td><td class="num">0.795</td><td class="num green">2</td><td class="num">2.700</td><td class="num">2.660</td></tr>
+            <tr><td>Random slot*</td><td class="num">1</td><td class="num">0.715</td><td class="num">10</td><td class="num">2.648</td><td class="num">2.613</td></tr>
+            <tr class="hl"><td>DQN7</td><td class="num">1</td><td class="num">0.715</td><td class="num green">2</td><td class="num">2.699</td><td class="num">2.663</td></tr>
+          </tbody>
+        </table>
+        <ul class="clean" style="margin-top: 10px; font-size: 14.5px; line-height: 1.45;">
+          <li><strong>Asking everyone hurts:</strong> 8.2 req/ep still leaves <strong>12 crashes</strong> and worst Net (<strong>2.149</strong>).</li>
+          <li><strong>Timing alone isn't enough (*Random slot*):</strong> Same timing as DQN7 (0.715 req/ep, 143 trials) but random neighbor &rarr; <strong>10 crashes vs. 2</strong> (5&times; worse).</li>
+          <li><strong>One targeted question wins:</strong> DQN7 Cap 1 gives lowest crashes (<strong>2</strong>) and best Net (<strong>2.663</strong>).</li>
+        </ul>
+      </div>
+      <div class="divider-left" style="align-items: center; padding: 12px 16px 12px 24px;">
+        <img class="chart" src="policy_graphs/cost_sensitivity.png" alt="Cost sensitivity curve" style="max-height: 295px; width: 100%; object-fit: contain;">
+        <p class="muted" style="margin-top: 6px; font-size: 14px; text-align: center;">200-trial cost sweep: <span class="mono">DQN7</span> stays above Silent up to <span class="mono">cost = 0.100</span>.</p>
+        <div style="margin-top: 10px; padding: 10px 14px; background: var(--tint-green); border-left: 3px solid var(--green); font-size: 14.5px; width: 100%;">
+          <strong>Key Takeaway:</strong> Selective communication works because <span class="mono">DQN7</span> identifies <em>which specific neighbor</em> poses the hidden cut-in threat&mdash;not just when to ask.
+        </div>
+      </div>
+    </div>
+    <div class="rule-top" style="margin-top: 12px; padding-top: 12px;">
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;">
+        <div class="kpi-row" style="margin: 0;">
+          <div class="kpi-val green" style="font-size: clamp(28px, 2.9vw, 40px);">3.75%</div>
+          <div>
+            <p style="font-weight: 700; margin-bottom: 2px; font-size: 15.5px;">2,000-Trial Crash Rate (75 / 2,000)</p>
+            <p class="muted" style="margin: 0; font-size: 13.5px;">Down from 8.95% (179 / 2,000) Silent &middot; p = 9.9e-32</p>
+          </div>
+        </div>
+        <div class="kpi-row" style="margin: 0;">
+          <div class="kpi-val cobalt" style="font-size: clamp(28px, 2.9vw, 40px);">&minus;40%</div>
+          <div>
+            <p style="font-weight: 700; margin-bottom: 2px; font-size: 15.5px;">Fewer Crashes vs. DQN6</p>
+            <p class="muted" style="margin: 0; font-size: 13.5px;">75 vs. 124 crashes &middot; 0.75 vs. 0.97 req/trial</p>
+          </div>
+        </div>
+        <div class="kpi-row" style="margin: 0;">
+          <div class="kpi-val" style="font-size: clamp(28px, 2.9vw, 40px);">2.631</div>
+          <div>
+            <p style="font-weight: 700; margin-bottom: 2px; font-size: 15.5px;">Net Return After 0.05 Cost</p>
+            <p class="muted" style="margin: 0; font-size: 13.5px;">Beats Silent (2.616) by +0.015 &middot; 95% CI [+0.003, +0.028]</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num">07</div>
+  </section>
+
+  <!-- SLIDE 8: Seed 120 Ordinary Highway Demo -->
+  <section class="slide">
+    <p class="kicker">07 &middot; Demo</p>
+    <h2>Highway Rollout (Seed 120)</h2>
+    <div style="display: flex; flex-direction: column; gap: 14px; flex: 1; min-height: 0; margin-top: 6px;">
+      <div style="flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center;">
+        <p class="red" style="font-weight: 700; margin: 0 0 6px; font-size: 16px;">Experiment 1 (No Safety Guard) &rarr; Crashes at Step 6</p>
+        <video class="demo" controls preload="metadata" muted style="flex: 1; min-height: 0; width: auto; max-width: 100%; height: 100%;">
+          <source src="images/dqn_experiment_1_policy.mp4" type="video/mp4">
+        </video>
+      </div>
+      <div style="flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center;">
+        <p class="green" style="font-weight: 700; margin: 0 0 6px; font-size: 16px;">Experiment 7 (Guarded DQN7) &rarr; 100 Steps, 0 Crashes (Pauses at Step 40)</p>
+        <video class="demo" controls preload="metadata" muted data-pause-at="5.0" style="flex: 1; min-height: 0; width: auto; max-width: 100%; height: 100%;">
+          <source src="images/dqn_experiment_7_policy.mp4" type="video/mp4">
+        </video>
+      </div>
+    </div>
+    <div class="slide-num">08</div>
+  </section>
+
+  <!-- SLIDE 9: Controlled Exp 6-8 Comparison -->
+  <section class="slide">
+    <p class="kicker">08 &middot; Controlled Comparison</p>
+    <h2>Controlled comparison (Exp. 6&ndash;8)</h2>
+    <div class="cols-2" style="align-items: center; gap: 3.5%; margin-top: 10px;">
+      <div>
+        <h3 style="font-size: clamp(18px, 1.8vw, 23px);">1. Paired Cut-In Benchmark (400 trials)</h3>
+        <p class="muted" style="font-size: 16px; margin-bottom: 14px;">Ambiguous twin worlds where neighbor intent determines whether to brake or accelerate.</p>
+        <table style="font-size: clamp(15px, 1.5vw, 19px); line-height: 1.55;">
+          <thead><tr><th>Policy</th><th class="num">Net</th><th class="num">Drive</th><th class="num">Req./trial</th><th class="num">Crashes</th></tr></thead>
+          <tbody>
+            <tr><td>Exp. 6 (DQN6)</td><td class="num">2.582</td><td class="num">2.632</td><td class="num">1.02</td><td class="num">24 (6.00%)</td></tr>
+            <tr class="hl"><td>Exp. 7 (DQN7)</td><td class="num">2.635</td><td class="num">2.673</td><td class="num">0.75</td><td class="num green">16 (4.00%)</td></tr>
+            <tr><td>Exp. 8 (Double-DQN)</td><td class="num">2.558</td><td class="num">2.644</td><td class="num">1.72</td><td class="num">17 (4.25%)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="divider-left" style="padding: 12px 16px 12px 24px;">
+        <h3 style="font-size: clamp(18px, 1.8vw, 23px);">2. Normal Highway (100 &times; 40 steps)</h3>
+        <p class="muted" style="font-size: 16px; margin-bottom: 14px;">Routine highway driving with safety guardrails active (0% crashes for all three).</p>
+        <table style="font-size: clamp(15px, 1.5vw, 19px); line-height: 1.55;">
+          <thead><tr><th>Policy</th><th class="num">Net</th><th class="num">Drive</th><th class="num">Req./ep</th><th class="num">Crashes</th></tr></thead>
+          <tbody>
+            <tr><td>Exp. 6 (DQN6)</td><td class="num">35.540</td><td class="num">36.259</td><td class="num">14.38</td><td class="num">0 (0.00%)</td></tr>
+            <tr class="hl"><td>Exp. 7 (DQN7)</td><td class="num">35.941</td><td class="num">36.208</td><td class="num">5.35</td><td class="num green">0 (0.00%)</td></tr>
+            <tr><td>Exp. 8 (Double-DQN)</td><td class="num">35.346</td><td class="num">36.309</td><td class="num">19.26</td><td class="num">0 (0.00%)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div style="margin-top: 18px; padding: 14px 18px; background: var(--tint-green); border-left: 3px solid var(--green); font-size: 16.5px; line-height: 1.45;">
+      <strong>Key Takeaway:</strong> <strong>Experiment 7 (DQN7)</strong> remains the best-balanced policy on both benchmarks&mdash;highest net return and fewest queries. Double-DQN8 matched Exp. 7's cut-in safety (17 vs. 16 crashes) but asked more than twice as often, lowering net return.
+    </div>
+    <div class="slide-num">09</div>
+  </section>
+
+  <!-- SLIDE 10: Conclusions & Limitations -->
+  <section class="slide dark">
+    <p class="kicker">09 &middot; Conclusions &amp; Limitations</p>
+    <h2 style="border-bottom-color: var(--obsidian-rule);">Conclusions &amp; limitations</h2>
+    <div class="cols-2" style="margin-top: 12px;">
+      <div>
+        <h3>What Worked</h3>
+        <div class="item-block" style="border-bottom-color: var(--obsidian-rule);">
+          <p style="color: #86efac; font-weight: 700; margin-bottom: 3px;">Safety guardrails first</p>
+          <p class="muted" style="margin: 0; font-size: 15.5px;">Speed cap + dynamic braking + lane-gap checks eliminated 97% unguarded highway crashes.</p>
+        </div>
+        <div class="item-block" style="border-bottom-color: var(--obsidian-rule);">
+          <p style="color: #86efac; font-weight: 700; margin-bottom: 3px;">Intent prevents cut-in crashes</p>
+          <p class="muted" style="margin: 0; font-size: 15.5px;">Oracle-taught DQN7 cut 2,000-trial crashes from 8.95% (Silent) down to 3.75%.</p>
+        </div>
+        <div class="item-block">
+          <p style="color: #86efac; font-weight: 700; margin-bottom: 3px;">Whom you ask matters</p>
+          <p class="muted" style="margin: 0; font-size: 15.5px;">At identical timing &amp; budget, DQN7 beat random neighbor selection 2 vs. 10 crashes.</p>
+        </div>
+      </div>
+      <div class="divider-left" style="border-left-color: var(--obsidian-rule);">
+        <h3>Current Limitations</h3>
+        <div class="item-block" style="border-bottom-color: var(--obsidian-rule);">
+          <p style="color: #fca5a5; font-weight: 700; margin-bottom: 3px;">Idealized communication</p>
+          <p class="muted" style="margin: 0; font-size: 15.5px;">Replies are instant and reliable; packet loss, latency, and noisy/adversarial messages aren't modeled yet.</p>
+        </div>
+        <div class="item-block" style="border-bottom-color: var(--obsidian-rule);">
+          <p style="color: #fca5a5; font-weight: 700; margin-bottom: 3px;">Scripted traffic</p>
+          <p class="muted" style="margin: 0; font-size: 15.5px;">Tested in HighwayEnv with IDM-family aggressive and defensive drivers.</p>
+        </div>
+        <div class="item-block">
+          <p style="color: #fca5a5; font-weight: 700; margin-bottom: 3px;">Privileged training oracle</p>
+          <p class="muted" style="margin: 0; font-size: 15.5px;">DQN7 relied on a simulator look-ahead teacher during training; zero-request open-road abstention remains open.</p>
+        </div>
+      </div>
+    </div>
+    <div class="rule-top" style="margin-top: auto;">
+      <p class="mono muted" style="font-size: 15px;">github.com/YashKhairnar/Echo &nbsp;&middot;&nbsp; yashkhairnar.github.io/Echo &nbsp;&middot;&nbsp; 82/82 unit tests passing</p>
+    </div>
+    <div class="slide-num">10</div>
+  </section>
+
+</div>
+
+<div class="controls">
+  <button type="button" id="prevBtn">&larr;</button>
+  <span id="counter">1 / 12</span>
+  <button type="button" id="nextBtn">&rarr;</button>
+  <button type="button" id="fsBtn" title="Fullscreen (F)">&#x26F6;</button>
+</div>
+
+<script>
+  (function () {
+    const slides = [...document.querySelectorAll(".slide")];
+    const counter = document.getElementById("counter");
+    let idx = 0;
+
+    function show(n) {
+      slides[idx].classList.remove("active");
+      idx = (n + slides.length) % slides.length;
+      slides[idx].classList.add("active");
+      counter.textContent = `${idx + 1} / ${slides.length}`;
+      history.replaceState(null, "", `#${idx + 1}`);
+    }
+
+    const hash = parseInt(location.hash.slice(1), 10);
+    if (!Number.isNaN(hash) && hash >= 1 && hash <= slides.length) {
+      show(hash - 1);
+    }
+
+    document.getElementById("prevBtn").addEventListener("click", () => show(idx - 1));
+    document.getElementById("nextBtn").addEventListener("click", () => show(idx + 1));
+    document.getElementById("fsBtn").addEventListener("click", () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen();
+      } else {
+        document.exitFullscreen();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (["ArrowRight", "PageDown", " "].includes(e.key)) {
+        e.preventDefault();
+        show(idx + 1);
+      } else if (["ArrowLeft", "PageUp"].includes(e.key)) {
+        e.preventDefault();
+        show(idx - 1);
+      } else if (e.key === "Home") {
+        show(0);
+      } else if (e.key === "End") {
+        show(slides.length - 1);
+      } else if (e.key.toLowerCase() === "f") {
+        document.getElementById("fsBtn").click();
+      }
+    });
+
+    // Auto-pause Seed 120 video at step 40 (5.0s at 8 fps) on first pass
+    document.querySelectorAll("video[data-pause-at]").forEach((vid) => {
+      const target = parseFloat(vid.dataset.pauseAt);
+      let pausedOnce = false;
+      vid.addEventListener("timeupdate", () => {
+        if (!pausedOnce && vid.currentTime >= target) {
+          pausedOnce = true;
+          vid.pause();
+          vid.currentTime = target;
+        }
+      });
+      vid.addEventListener("ended", () => {
+        pausedOnce = false;
+      });
+    });
+  })();
+</script>
+
+</body>
+</html>
